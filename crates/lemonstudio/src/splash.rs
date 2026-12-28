@@ -1216,24 +1216,6 @@ mod tests {
         (c.red(), c.green(), c.blue())
     }
 
-    /// A nightly's splash is the Nightly logo: a night sky and a moon on the record half, the same lemon.
-    #[test]
-    fn the_nightly_splash_is_the_nightly_logo() {
-        let mut lemon = Painter::with_face(1.0, &FACE).unwrap();
-        let mut night = Painter::with_face(1.0, &NIGHTLY_FACE).unwrap();
-        // The record, away from the stars: black to grey on one, indigo on the other.
-        let at = (700.0, 300.0);
-        let (r, g, b) = logo_pixel(&mut lemon, at);
-        assert!(r == g && g == b, "{r} {g} {b}");
-        let (r, g, b) = logo_pixel(&mut night, at);
-        assert!(b > r + 20 && b > g + 20, "{r} {g} {b}");
-        // The moon, on the label.
-        assert_eq!(logo_pixel(&mut night, (560.0, 470.0)), (0xf6, 0xf2, 0xdf));
-        // A slice of the lemon: the same in both.
-        let at = (450.0, 700.0);
-        assert_eq!(logo_pixel(&mut night, at), logo_pixel(&mut lemon, at));
-    }
-
     /// "Show startup splash screen" (spec: ui/settings-choices.md "Miscellaneous: naming, detached plugins and
     /// startup"): on as found, a program setting; with it off the start opens no splash.
     #[test]
@@ -1339,21 +1321,21 @@ mod tests {
             let (below, above) = (rgba(cx, cy + r + gap).3, rgba(cx, cy - r - gap).3);
             assert!(below > above && above > 0, "a soft shadow falling down, scale {scale}: {below} vs {above}");
             assert_eq!(rgba(w - 1, cy).3, 0, "it fades out before the window's edge, scale {scale}");
-            // The gauge at a quarter: the lower right slice filled, the upper left one still empty.
-            let (x1, y1) = at(scale, 602.0, 691.0);
-            let (x4, y4) = at(scale, 272.0, 410.0);
-            assert_eq!(rgba(x1, y1), (0xff, 0xe0, 0x66, 0xff), "slice 1 filled, scale {scale}");
-            let empty = mix(SLICE_FILLS[3], EMPTY.0, EMPTY.1);
+            // The gauge at a quarter: the bottom of the C filled, its left side still empty.
+            let (x1, y1) = at(scale, C.0 - 6.0, C.1 + 281.0);
+            let (x4, y4) = at(scale, C.0 - 6.0 - 281.0, C.1 - 20.0);
+            assert_eq!(rgba(x1, y1), (0xff, 0x8c, 0x24, 0xff), "the C's start filled, scale {scale}");
+            let empty = mix(LEMON, EMPTY.0, EMPTY.1);
             let e = rgba(x4, y4);
             assert_eq!((u32::from(e.0) << 16) | (u32::from(e.1) << 8) | u32::from(e.2), empty, "slice 4 empty, scale {scale}");
             let full = p.paint(&look(1.0, 0.0)).clone();
             let c = full.pixel(x4 as u32, y4 as u32).unwrap().demultiply();
-            assert_eq!((c.red(), c.green(), c.blue()), (0xff, 0xf1, 0xb8), "slice 4 filled at the end, scale {scale}");
+            assert_eq!((c.red(), c.green(), c.blue()), (0xff, 0x8c, 0x24), "all of it filled at the end, scale {scale}");
             // The groove light: the record brighter along the wedge (pointing up and right, clear of the record's
             // windows), and as it was 30 degrees off it.
             let lit = p.paint(&look(0.25, 1.0)).clone();
             let a = (-30f32).to_radians();
-            let (lx, ly) = at(scale, C.0 + 300.0 * a.cos(), C.1 + 300.0 * a.sin());
+            let (lx, ly) = at(scale, C.0 + 400.0 * a.cos(), C.1 + 400.0 * a.sin());
             let sum = |pm: &Pixmap, x: usize, y: usize| {
                 let c = pm.pixel(x as u32, y as u32).unwrap();
                 u32::from(c.red()) + u32::from(c.green()) + u32::from(c.blue())

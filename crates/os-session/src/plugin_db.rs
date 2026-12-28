@@ -498,6 +498,11 @@ fn walk(dir: &Path, depth: u32, formats: Formats, walked: &mut HashSet<(PathBuf,
 fn builtin_file(p: &Path) -> bool {
     let builtin = [crate::plugins::LEMON_SAMPLER, crate::plugins::LEMON_EQ, crate::plugins::PULP_FILTER, crate::plugins::PRESS, crate::osc3::LEMON_TRIO, crate::citrus::CITRUS, crate::smith::SMITH, crate::slicer::LEMON_SLICER, crate::drums::LEMON_DRUMS, crate::soundfont::LEMON_SOUNDFONT];
     let old = crate::plugins::OLD_NAMES.map(|(old, _)| old);
+    // Lemon Studio's own copies ("Lemon Reverb.clap") are the same plug-ins too
+    let lemon = p.file_stem().and_then(|s| s.to_str()).and_then(|s| s.get(..6).filter(|h| h.eq_ignore_ascii_case("lemon ")).map(|_| format!("Studio {}", &s[6..])));
+    if lemon.is_some_and(|s| builtin.iter().chain(&crate::plugins::LINKED_EFFECTS).any(|b| s.eq_ignore_ascii_case(b))) {
+        return true;
+    }
     p.file_stem().is_some_and(|s| builtin.iter().chain(&crate::plugins::LINKED_EFFECTS).chain(&old).any(|b| s.eq_ignore_ascii_case(b)))
 }
 

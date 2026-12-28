@@ -813,7 +813,7 @@ mod tests {
     fn old_built_in_folders_are_taken_over() {
         let root = tmp("old");
         save(&file_for(&root.join("Open 3x Osc"), "Bass"), &Header::default(), b"x").unwrap();
-        save(&file_for(&root.join("Studio 3x Osc"), "Lead"), &Header::default(), b"x").unwrap();
+        save(&file_for(&root.join("Lemon 3x Osc"), "Lead"), &Header::default(), b"x").unwrap();
         let dir = dir_in(&root, crate::osc3::LEMON_TRIO);
         assert_eq!(dir, root.join("Studio Trio"));
         assert_eq!(list_in(&dir)[0].name, "Lead");

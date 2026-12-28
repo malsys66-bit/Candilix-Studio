@@ -597,7 +597,8 @@ mod tests {
             })
             .max()
             .unwrap();
-        assert!(worst.0 <= 12, "{worst:?}");
+        // Candilix's charcoal is slightly blue; a theme starts from plain greys
+        assert!(worst.0 <= 28, "{worst:?}");
         assert_eq!(p.a(0x2d7cd0), own.a(0x2d7cd0), "accents stay Lemon's Main");
     }
 
@@ -618,7 +619,7 @@ mod tests {
         // Role-mapped literals follow the design: Classic's raised grey lands on the dark highlight,
         // orange highlights on lemon.
         let g = p.s(0x505355);
-        assert!(g.r.abs_diff(0x66) <= 6 && g.r == g.g && g.g == g.b, "{g}");
+        assert!(g.r.abs_diff(lemon::DARK_HIGHLIGHT.r) <= 8 && g.r <= g.g && g.g < g.b, "{g}");
         let (h, s, _) = p.h(0xfb9244).hsl();
         assert!((h - lemon::MAIN.hsl().0).abs() < 4.0 && s > 0.8, "{}", p.h(0xfb9244));
         assert_eq!(p.a(0xa8e44a), lemon::MAIN);
