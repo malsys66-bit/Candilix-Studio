@@ -1,0 +1,48 @@
+# Builds Candilix Studio for Windows, installs it, opens it and takes a picture of it
+name: Candilix Studio for Windows
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_TERM_COLOR: never
+jobs:
+  windows:
+    name: Windows installer
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: candilix
+          cache-on-failure: true
+      - name: Build the 32-bit plug-in helper
+        run: |
+          rustup target add i686-pc-windows-msvc
+          cargo build --release --locked -p os-vst2-bridge --bin lemonstudio-bridge32 --target i686-pc-windows-msvc
+      - name: Build Candilix Studio
+        run: |
+          export LEMON_BRIDGE32="$GITHUB_WORKSPACE/target/i686-pc-windows-msvc/release/lemonstudio-bridge32.exe"
+          cargo build --release --locked -p lemonstudio
+          mkdir -p dist && cp target/release/lemonstudio.exe dist/CandilixStudio.exe
+      - name: Make the installer
+        run: |
+          dotnet tool install --global wix --version 6.0.2
+          export PATH="$PATH:$HOME/.dotnet/tools"
+          wix extension add -g WixToolset.Util.wixext/6.0.2
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          bash tools/package/windows/build.sh dist/CandilixStudio.exe "$version" stable dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Candilix Studio installer
+          path: dist/*.msi
+      - name: Install it and open it
+        shell: pwsh
+        run: tools/candilix/start_check.ps1

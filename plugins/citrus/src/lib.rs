@@ -312,8 +312,8 @@ impl CitrusPlugin {
 }
 
 impl Plugin for CitrusPlugin {
-    const NAME: &'static str = "Citrus";
-    const VENDOR: &'static str = "Lemon Studio";
+    const NAME: &'static str = "Studio FM Six";
+    const VENDOR: &'static str = "Candilix Studio";
     const URL: &'static str = "";
     const EMAIL: &'static str = "";
     const VERSION: &'static str = env!("CARGO_PKG_VERSION");
@@ -466,7 +466,7 @@ impl Plugin for CitrusPlugin {
 
 impl ClapPlugin for CitrusPlugin {
     const CLAP_ID: &'static str = "org.lemonstudio.citrus";
-    const CLAP_DESCRIPTION: Option<&'static str> = Some("Lemon Studio's six-operator synthesizer");
+    const CLAP_DESCRIPTION: Option<&'static str> = Some("Candilix Studio's six-operator synthesizer");
     const CLAP_MANUAL_URL: Option<&'static str> = None;
     const CLAP_SUPPORT_URL: Option<&'static str> = None;
     const CLAP_FEATURES: &'static [ClapFeature] = &[ClapFeature::Instrument, ClapFeature::Synthesizer, ClapFeature::Stereo];

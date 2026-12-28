@@ -62,7 +62,7 @@ mod tests {
     #[test]
     fn a_file_is_replaced_whole() {
         let d = dir("whole");
-        let p = d.join("Song.lemon");
+        let p = d.join("Song.candilix");
         replace(&p, b"first").unwrap();
         replace(&p, b"second, longer").unwrap();
         assert_eq!(std::fs::read(&p).unwrap(), b"second, longer");
@@ -74,10 +74,10 @@ mod tests {
     #[test]
     fn a_failed_write_leaves_the_old_file() {
         let d = dir("failed");
-        let p = d.join("Song.lemon");
+        let p = d.join("Song.candilix");
         replace(&p, b"old").unwrap();
         // The target is a folder now: the rename over it fails after the new bytes were written.
-        let q = d.join("Folder.lemon");
+        let q = d.join("Folder.candilix");
         std::fs::create_dir(&q).unwrap();
         std::fs::write(q.join("inside"), b"x").unwrap();
         assert!(replace(&q, b"new").is_err());
@@ -92,10 +92,10 @@ mod tests {
     fn a_link_and_the_permissions_stay() {
         use std::os::unix::fs::PermissionsExt;
         let d = dir("link");
-        let real = d.join("real.lemon");
+        let real = d.join("real.candilix");
         std::fs::write(&real, b"old").unwrap();
         std::fs::set_permissions(&real, std::fs::Permissions::from_mode(0o640)).unwrap();
-        let link = d.join("link.lemon");
+        let link = d.join("link.candilix");
         std::os::unix::fs::symlink(&real, &link).unwrap();
         replace(&link, b"new").unwrap();
         assert!(link.is_symlink(), "still a link");
@@ -108,7 +108,7 @@ mod tests {
     #[test]
     fn concurrent_replaces_do_not_collide() {
         let d = dir("concurrent");
-        let p = d.join("Song.lemon");
+        let p = d.join("Song.candilix");
         assert_ne!(beside(&p), beside(&p), "distinct temp names per save");
         std::thread::scope(|s| {
             for t in 0..8usize {

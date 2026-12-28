@@ -337,8 +337,8 @@ mod windows {
     use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
     /// Window properties of a guarded window: its own window procedure, and the `Module` it belongs to.
-    const PROC: *const u16 = windows_sys::w!("LemonStudio.GuardedProc");
-    const MODULE: *const u16 = windows_sys::w!("LemonStudio.GuardedModule");
+    const PROC: *const u16 = windows_sys::w!("CandilixStudio.GuardedProc");
+    const MODULE: *const u16 = windows_sys::w!("CandilixStudio.GuardedModule");
 
     thread_local! {
         static LAST: Cell<Option<Instant>> = const { Cell::new(None) };
@@ -612,7 +612,7 @@ mod tests {
                 _ => unsafe { DefWindowProcW(h, msg, w, l) },
             }
         }
-        let class = windows_sys::w!("LemonStudioGuardTest");
+        let class = windows_sys::w!("CandilixStudioGuardTest");
         unsafe {
             let wc = WNDCLASSW { lpfnWndProc: Some(faulty), lpszClassName: class, ..std::mem::zeroed() };
             RegisterClassW(&wc);

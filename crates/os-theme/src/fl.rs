@@ -110,7 +110,7 @@ pub struct FlTheme {
 
 /// The key that makes a theme file a skin's own colours: `LemonStudioColors=Lemon` or `=Citrus`. FL ignores it and
 /// reads the rest of the file (an approximation of those colours).
-pub const COLORS_KEY: &str = "LemonStudioColors";
+pub const COLORS_KEY: &str = "CandilixStudioColors";
 
 /// Decode an RGB-ordered value (§2: Selected, TextColor): blue in the low byte, high byte ignored.
 pub fn rgb_value(v: i64) -> Color {

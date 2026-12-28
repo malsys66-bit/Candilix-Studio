@@ -1070,7 +1070,7 @@ mod win32 {
                 tracking: false,
                 slot: slot.clone(),
             });
-            let title = pw::wide("Smith");
+            let title = pw::wide("Studio Additive");
             let hwnd = CreateWindowExW(
                 0,
                 class.as_ptr(),

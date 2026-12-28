@@ -272,7 +272,7 @@ impl Logic {
             Some(Target::Load) => "Load a loop".into(),
             Some(Target::Slicing) => format!("Slicing\t{} slices", st.slices.len()),
             Some(Target::Dump) => {
-                if self.hosted { "Dump to piano roll".into() } else { "Dump to piano roll\tin Lemon Studio".into() }
+                if self.hosted { "Dump to piano roll".into() } else { "Dump to piano roll\tin Candilix Studio".into() }
             }
             Some(Target::Well) => {
                 let i = self.view.mouse.map_or(0, |(x, _)| slice_at(&st, view::frame_at(x, self.frames())));
@@ -292,7 +292,7 @@ impl Logic {
                 let i = self.chosen(&st);
                 format!("Reverse slice\t{}", if st.slices.get(i).is_some_and(|s| s.reversed()) { "on" } else { "off" })
             }
-            Some(Target::Logo) => "Lemon Slicer".into(),
+            Some(Target::Logo) => "Studio Slicer".into(),
             None => String::new(),
         }
     }
@@ -502,9 +502,9 @@ impl Logic {
                 }
             }
             MenuReq::About => {
-                m.head("Lemon Slicer", Cmd::None);
+                m.head("Studio Slicer", Cmd::None);
                 m.add(MenuItem::item(&format!("Version {}", env!("CARGO_PKG_VERSION"))).enabled(false), Cmd::None);
-                m.add(MenuItem::item("Lemon Studio's recreation of Fruity Slicer").enabled(false), Cmd::None);
+                m.add(MenuItem::item("Candilix Studio's recreation of Fruity Slicer").enabled(false), Cmd::None);
             }
         }
         m
@@ -754,7 +754,7 @@ mod win32 {
                 last_sig: 0,
                 last_raw: u64::MAX,
             });
-            let title = pw::wide("Lemon Slicer");
+            let title = pw::wide("Studio Slicer");
             let hwnd = CreateWindowExW(
                 0,
                 class.as_ptr(),

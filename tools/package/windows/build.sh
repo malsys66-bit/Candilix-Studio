@@ -12,23 +12,23 @@
 # (WiX 7 asks for its maintainers' licence to be accepted; 6.0.2 doesn't.) The art is tools/package/art.py's, kept in
 # the repository.
 #
-#   build.sh <program.exe> <version> <stable|nightly> <plugins> <out>
+#   build.sh <program.exe> <version> <stable|nightly> <out>
 #
 # <plugins> holds VST3/ and CLAP/ (the release workflow's plugins folder). Writes <out>/LemonStudio.msi (a nightly's:
 # LemonStudioNightly.msi).
 set -euo pipefail
 
-if [ $# -ne 5 ]; then
-  echo "usage: $0 <program.exe> <version> <stable|nightly> <plugins> <out>" >&2
+if [ $# -ne 4 ]; then
+  echo "usage: $0 <program.exe> <version> <stable|nightly> <out>" >&2
   exit 2
 fi
-program=$1 version=$2 channel=$3 plugins=$4 out=$5
+program=$1 version=$2 channel=$3 out=$4
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../../.." && pwd)
 
 case "$channel" in
-  stable) base=LemonStudio icon="$root/crates/os-app/assets/lemonstudio.ico" ;;
-  nightly) base=LemonStudioNightly icon="$root/crates/os-app/assets/lemonstudio-nightly.ico" ;;
+  stable) base="Candilix Studio Setup" icon="$root/crates/os-app/assets/lemonstudio.ico" ;;
+  nightly) base="Candilix Studio Nightly Setup" icon="$root/crates/os-app/assets/lemonstudio-nightly.ico" ;;
   *) echo "channel must be stable or nightly, not $channel" >&2; exit 2 ;;
 esac
 
@@ -49,17 +49,6 @@ fi
 # Absolute paths: WiX reads a relative one from the .wxs file's folder, not this one's, and harvests nothing from a
 # folder it doesn't find (a warning only, and an installer with no plugins in it).
 program="$(cd "$(dirname "$program")" && pwd)/$(basename "$program")"
-plugins=$(cd "$plugins" && pwd)
-for kind in VST3 CLAP; do
-  if [ -z "$(ls -A "$plugins/$kind" 2>/dev/null)" ]; then
-    echo "no $kind plugins in $plugins/$kind" >&2
-    exit 2
-  fi
-done
-
-# One of the CLAP plugins, which the installers look for to tell whether Lemon plugins are installed already.
-probe=$(cd "$plugins/CLAP" && ls -1 | head -n 1)
-
 # WiX is a Windows program: give it Windows paths.
 win() { if command -v cygpath >/dev/null; then cygpath -w "$1"; else echo "$1"; fi; }
 
@@ -72,7 +61,7 @@ trap 'rm -rf "$work"' EXIT
 # The program goes in under its own name, LemonStudio(Nightly).exe; Package.wxs names it.
 wix build -arch x64 -ext WixToolset.Util.wixext \
   -d Channel="$channel" -d Version="$version" -d MsiVersion="$msiversion" \
-  -d ProgramFile="$(win "$program")" -d Plugins="$(win "$plugins")" -d Probe="$probe" -d Art="$(win "$art")" -d Icon="$(win "$icon")" \
+  -d ProgramFile="$(win "$program")" -d Root="$(win "$root")" -d Art="$(win "$art")" -d Icon="$(win "$icon")" \
   -intermediatefolder "$(win "$work/msi")" \
   -o "$(win "$out/$base.msi")" \
   "$(win "$here/Package.wxs")" "$(win "$here/UI.wxs")"

@@ -24,10 +24,10 @@ fn app(first: &str) -> (App, usize) {
     a.state.session.plugins = crate::plugins::Plugins::default();
     a.state.session.plugins.available = crate::plugins::builtin();
     a.plugin_tick();
-    assert!(a.state.session.hosted_rows.contains(&0), "Lemon Sampler on channel 1");
+    assert!(a.state.session.hosted_rows.contains(&0), "Studio Sampler on channel 1");
     a.sample_from_plugin(first.to_string(), os_hostlink::AudioTo::Slicer);
     let slicer = a.state.session.project.channels.len() - 1;
-    assert!(a.state.session.plugins.slicer_file_state(slicer).is_some(), "Lemon Slicer on the last channel");
+    assert!(a.state.session.plugins.slicer_file_state(slicer).is_some(), "Studio Slicer on the last channel");
     a.state.message = None;
     (a, slicer)
 }
@@ -40,7 +40,7 @@ fn wav(name: &str) -> PathBuf {
 }
 
 fn slicer_path(a: &App, row: usize) -> String {
-    let st = a.state.session.plugins.slicer_file_state(row).expect("Lemon Slicer");
+    let st = a.state.session.plugins.slicer_file_state(row).expect("Studio Slicer");
     lemon_slicer::state::State::parse(&st).expect("its state").path().to_string()
 }
 
@@ -70,7 +70,7 @@ fn system_drop_over_a_plugin_window_loads_into_it() {
     a.host_commands();
     assert_eq!(slicer_path(&a, slicer), looped.to_string_lossy());
     assert_eq!(a.state.session.project.channels.len(), channels, "no new channel");
-    assert!(a.state.message.as_deref().is_some_and(|m| m.contains("loaded in Lemon Slicer")), "{:?}", a.state.message);
+    assert!(a.state.message.as_deref().is_some_and(|m| m.contains("loaded in Studio Slicer")), "{:?}", a.state.message);
 
     // Over a plugin that takes no samples (a channel of a plugin not hosted here): it stays out, with a message.
     let other = crate::projects::add_plugin_channel(a.state.session.project.get_mut(), "Some Synth");

@@ -17,7 +17,7 @@ use os_model::{Channel, ChannelKind, Project};
 use crate::plugins::{Plugins, FX_KEY};
 
 /// The built-in plugin's name (picker, window title).
-pub const LEMON_TRIO: &str = "Lemon Trio";
+pub const LEMON_TRIO: &str = "Studio Trio";
 /// The plugin id project files store for it (event 201).
 pub const FILE_NAME: &str = "3x Osc";
 
@@ -69,7 +69,7 @@ pub fn label(name: &str) -> &str {
         n if crate::slicer::is_file_name(n) => crate::slicer::LEMON_SLICER,
         crate::drums::FILE_NAME => crate::drums::LEMON_DRUMS,
         n if crate::soundfont::is_file_name(n) => crate::soundfont::LEMON_SOUNDFONT,
-        n if n.eq_ignore_ascii_case(crate::lemon_midi_out::FILE_NAME) => "Lemon MIDI Out",
+        n if n.eq_ignore_ascii_case(crate::lemon_midi_out::FILE_NAME) => "Studio MIDI Out",
         _ => name,
     }
 }
@@ -221,7 +221,7 @@ mod tests {
         let mut pl = Plugins::default();
         pl.available = crate::plugins::builtin();
         pl.set_rate(48000);
-        let index = pl.index_of(LEMON_TRIO).expect("built-in Lemon Trio");
+        let index = pl.index_of(LEMON_TRIO).expect("built-in Studio Trio");
         assert!(crate::project_plugins::is_builtin(&pl.available[index].desc));
         let mut fl = default_state();
         set_field(&mut fl, op::osc(0) + op::SHAPE + 1, 3); // osc 1: saw

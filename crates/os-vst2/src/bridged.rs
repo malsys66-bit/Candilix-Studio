@@ -83,7 +83,7 @@ fn carried() -> Option<PathBuf> {
     {
         const BYTES: &[u8] = include_bytes!(env!("LEMON_BRIDGE32_FILE"));
         let hash = BYTES.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &b| (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3));
-        let path = std::env::temp_dir().join(format!("LemonStudio-bridge32-{hash:016x}.exe"));
+        let path = std::env::temp_dir().join(format!("CandilixStudio-bridge32-{hash:016x}.exe"));
         if std::fs::metadata(&path).is_ok_and(|m| m.len() == BYTES.len() as u64) {
             return Some(path);
         }

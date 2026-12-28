@@ -1205,8 +1205,8 @@ mod tests {
     #[test]
     fn titles_are_typed() {
         let mut l = logic();
-        l.typed(&TypeTarget::Title, "Lemon Drop");
-        assert_eq!(saved(&l).title, b"Lemon Drop");
+        l.typed(&TypeTarget::Title, "Studio Visualiser");
+        assert_eq!(saved(&l).title, b"Studio Visualiser");
     }
 
     #[test]
@@ -1319,7 +1319,7 @@ mod tests {
             return;
         };
         let dir = std::path::PathBuf::from(dir);
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/os-session/factory-presets/Lemon Drop");
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/os-session/factory-presets/Studio Visualiser");
         let mut walk = vec![root.clone()];
         let rate = 44100.0f32;
         while let Some(d) = walk.pop() {

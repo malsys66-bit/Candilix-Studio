@@ -16,7 +16,7 @@ use os_model::{Channel, ChannelKind, Project};
 use crate::plugins::{Plugins, FX_KEY};
 
 /// The built-in plugin's name (picker, window title).
-pub const LEMON_SLICER: &str = "Lemon Slicer";
+pub const LEMON_SLICER: &str = "Studio Slicer";
 /// The plugin id project files store for it (event 201); FL's own demos also store "Fruity slicer".
 pub const FILE_NAME: &str = "Fruity Slicer";
 
@@ -202,7 +202,7 @@ mod tests {
         let mut pl = Plugins::default();
         pl.available = crate::plugins::builtin();
         pl.set_rate(48000);
-        let index = pl.index_of(LEMON_SLICER).expect("built-in Lemon Slicer");
+        let index = pl.index_of(LEMON_SLICER).expect("built-in Studio Slicer");
         assert!(crate::project_plugins::is_builtin(&pl.available[index].desc));
         let fl = state_for(&path);
         pl.create_with(1, index, Some(&plugin_state(st, &fl))).unwrap();

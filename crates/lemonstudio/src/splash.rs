@@ -41,7 +41,7 @@ const CAPTION_GAP: f32 = 22.0;
 const CAPTION_H: f32 = 26.0;
 const CAPTION_PAD: f32 = 14.0;
 const CAPTION_FONT: Font = Font::new(15);
-const CAPTION_BG: u32 = 0x262626;
+const CAPTION_BG: u32 = 0x17181d;
 const CAPTION_INK: u32 = 0xcfcfcf;
 
 /// Where startup's steps start on the gauge (0..1). The opened project's loading fills it from `LOADING` to `LOADED`.
@@ -59,8 +59,8 @@ const C: (f32, f32) = (490.4, 488.1);
 const R: f32 = 476.5;
 // The logo's fills: the rind and the slices from the lower right round to the upper left, and the line of the record's
 // gradient (lower right to upper left), the same in every logo.
-const LEMON: u32 = 0xffe066;
-const SLICE_FILLS: [u32; 4] = [0xffe066, 0xffe88a, 0xffeda3, 0xfff1b8];
+const LEMON: u32 = 0xff8c24;
+const SLICE_FILLS: [u32; 4] = [0xffa552, 0xff8c24, 0xffa552, 0xff8c24];
 const RECORD_FROM: (f32, f32) = (857.748, 789.317);
 const RECORD_TO: (f32, f32) = (147.545, 158.696);
 
@@ -85,8 +85,8 @@ const FACE: Face = Face {
     label: LEMON,
     under: (logo::SHIMMER, 0xffffff),
     record: logo::RECORD,
-    edge: 0x2d2d2d,
-    stops: [(0.0, 0x2d2d2d), (0.387, 0x171717), (0.8914, 0x000000)],
+    edge: 0x32343e,
+    stops: [(0.0, 0x2d303c), (0.387, 0x17181d), (0.8914, 0x08090c)],
     over: None,
     center: 0x000000,
 };
@@ -103,10 +103,10 @@ const NIGHTLY_FACE: Face = Face {
     center: 0x0c0f2e,
 };
 /// The empty part of the gauge: each fill this far toward the workspace grey.
-const EMPTY: (u32, f32) = (0x262626, 0.8);
+const EMPTY: (u32, f32) = (0x1c1d23, 0.86);
 /// The pie sector the gauge fills, clockwise from the rind's lower end (degrees clockwise from +x).
-const GAUGE_FROM: f32 = 36.0;
-const GAUGE_SWEEP: f32 = 192.0;
+const GAUGE_FROM: f32 = 25.0;
+const GAUGE_SWEEP: f32 = 310.0;
 /// The groove light: two opposite wedges of this half-angle and reach (degrees, logo units), turning at this speed
 /// (degrees a second), lighting the grooves (rings from 190 units out, 8.4 apart, 1.7 wide) and a faint glow.
 const WEDGE: f32 = 18.0;
@@ -667,7 +667,7 @@ mod win {
 
     use super::{device, Anim, Painter, Shared};
 
-    const CLASS: &str = "LemonStudioSplash";
+    const CLASS: &str = "CandilixStudioSplash";
     /// The frame timer and its period (ms).
     const TIMER: usize = 1;
     const FRAME_MS: u32 = 15;
@@ -969,7 +969,7 @@ mod x11 {
             let _ = c.change_property32(PropMode::REPLACE, win, ty, AtomEnum::ATOM, &[splash]);
         }
         let _ = c.change_property8(PropMode::REPLACE, win, AtomEnum::WM_NAME, AtomEnum::STRING, os_app::version::NAME.as_bytes());
-        let _ = c.change_property8(PropMode::REPLACE, win, AtomEnum::WM_CLASS, AtomEnum::STRING, b"lemonstudio\0LemonStudio\0");
+        let _ = c.change_property8(PropMode::REPLACE, win, AtomEnum::WM_CLASS, AtomEnum::STRING, b"lemonstudio\0CandilixStudio\0");
         // No input region: clicks go through to what is behind.
         let _ = c.shape_rectangles(shape::SO::SET, shape::SK::INPUT, ClipOrdering::UNSORTED, win, 0, 0, &[]);
         let gc = c.generate_id().ok()?;

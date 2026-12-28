@@ -195,8 +195,8 @@ impl PulpFilter {
 }
 
 impl Plugin for PulpFilter {
-    const NAME: &'static str = "Pulp Filter";
-    const VENDOR: &'static str = "Lemon Studio";
+    const NAME: &'static str = "Studio Multi Filter";
+    const VENDOR: &'static str = "Candilix Studio";
     const URL: &'static str = "";
     const EMAIL: &'static str = "";
     const VERSION: &'static str = env!("CARGO_PKG_VERSION");
@@ -253,7 +253,7 @@ impl Plugin for PulpFilter {
 
 impl ClapPlugin for PulpFilter {
     const CLAP_ID: &'static str = "org.lemonstudio.pulp-filter";
-    const CLAP_DESCRIPTION: Option<&'static str> = Some("Lemon Studio's pattern-controlled multi-filter");
+    const CLAP_DESCRIPTION: Option<&'static str> = Some("Candilix Studio's pattern-controlled multi-filter");
     const CLAP_MANUAL_URL: Option<&'static str> = None;
     const CLAP_SUPPORT_URL: Option<&'static str> = None;
     const CLAP_FEATURES: &'static [ClapFeature] = &[ClapFeature::AudioEffect, ClapFeature::Filter, ClapFeature::Stereo];
@@ -309,7 +309,7 @@ mod tests {
     /// plugin's saved state with a Love Philter state that reads.
     #[test]
     fn factory_presets_hold_readable_states() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/os-session/factory-presets/Pulp Filter");
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/os-session/factory-presets/Studio Multi Filter");
         let (mut n, mut walk) = (0, vec![root]);
         while let Some(d) = walk.pop() {
             for e in std::fs::read_dir(&d).unwrap() {
@@ -323,7 +323,7 @@ mod tests {
                 let mut part = b.splitn(3, |&c| c == b'\n');
                 assert_eq!(part.next(), Some(&b"OSPRESET 1"[..]), "{p:?}");
                 let head = std::str::from_utf8(part.next().unwrap()).unwrap();
-                assert!(head.starts_with("plugin=Pulp Filter\tid=clap:org.lemonstudio.pulp-filter\t") && !head.contains("body="), "{p:?}");
+                assert!(head.starts_with("plugin=Studio Multi Filter\tid=clap:org.lemonstudio.pulp-filter\t") && !head.contains("body="), "{p:?}");
                 let fl = fl_from_plugin_state(part.next().unwrap()).unwrap_or_else(|| panic!("{p:?}"));
                 assert!(State::from_bytes(&fl).is_some(), "{p:?}");
                 n += 1;

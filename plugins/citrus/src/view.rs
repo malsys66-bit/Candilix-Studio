@@ -1478,7 +1478,7 @@ fn info(ui: &mut Ui) {
     emblem(ui, mid, Font::condensed(32, 0).bold(), 9.0);
     let v = format!("Version {}", ui.m.version);
     ui.c.text_center(LABEL, Rect::new(0.0, mid.bottom() + 8.0, w, 16.0), DIM, &v);
-    ui.c.text_center(LABEL, Rect::new(0.0, mid.bottom() + 26.0, w, 16.0), DIM, "Lemon Studio's six-operator synthesizer");
+    ui.c.text_center(LABEL, Rect::new(0.0, mid.bottom() + 26.0, w, 16.0), DIM, "Candilix Studio's six-operator synthesizer");
     ui.c.text_center(SMALL, Rect::new(0.0, h - 30.0, w, 16.0), FAINT, "Click to return");
     ui.hit(Rect::new(0.0, 0.0, w, h), Target::Cover);
 }
@@ -1502,7 +1502,7 @@ fn arrow(ui: &mut Ui, x0: f32, y0: f32, x1: f32, y1: f32) {
 /// unison and output gains, then the effects bus (chorus, delays, reverb) and the equaliser.
 fn diagram(ui: &mut Ui) {
     let (w, h) = ui.c.size();
-    ui.c.text_center(Font::new(14).bold(), Rect::new(0.0, 16.0, w, 20.0), TEXT, "Citrus: block diagram");
+    ui.c.text_center(Font::new(14).bold(), Rect::new(0.0, 16.0, w, 20.0), TEXT, "Studio FM Six: block diagram");
     let top = 70.0;
     let ops: Vec<Rect> = (0..6).map(|k| block(ui, 30.0, top + 38.0 * k as f32, 90.0, &format!("Operator {}", k + 1))).collect();
     let mat = block(ui, 180.0, top + 85.0, 120.0, "Matrix (FM / RM, pan)");

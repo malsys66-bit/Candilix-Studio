@@ -502,9 +502,9 @@ impl Logic {
                 let mut m = MenuDef::new(MenuStyle::Context);
                 m.add(MenuItem::item("0.2 dB limiter safety").mark(Mark::Check(self.safety())), Cmd::Safety);
                 let mut about = MenuDef::new(MenuStyle::Context);
-                about.head("Lemon Limiter", Cmd::None);
+                about.head("Studio Limiter", Cmd::None);
                 about.add(MenuItem::item(&format!("Version {}", env!("CARGO_PKG_VERSION"))).enabled(false), Cmd::None);
-                about.add(MenuItem::item("Lemon Studio's recreation of Fruity Limiter").enabled(false), Cmd::None);
+                about.add(MenuItem::item("Candilix Studio's recreation of Fruity Limiter").enabled(false), Cmd::None);
                 m.submenu("About", about, Cmd::None);
                 m
             }
@@ -660,7 +660,7 @@ mod win32 {
                 tracking: false,
                 slot: slot.clone(),
             });
-            let title = pw::wide("Lemon Limiter");
+            let title = pw::wide("Studio Limiter");
             let hwnd = CreateWindowExW(
                 0,
                 class.as_ptr(),

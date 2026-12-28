@@ -1018,7 +1018,7 @@ mod win32 {
                 tracking: false,
                 slot: slot.clone(),
             });
-            let title = pw::wide("Pulp Filter");
+            let title = pw::wide("Studio Multi Filter");
             let hwnd = CreateWindowExW(
                 0,
                 class.as_ptr(),

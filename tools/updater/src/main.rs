@@ -181,7 +181,7 @@ fn apply(opts: &Opts) -> Result<(), String> {
     let outcome = if swap::wait_for_exit(pid, CLOSE_TIMEOUT) {
         swap::replace(&staged, &target)
     } else {
-        Err("Lemon Studio did not close".into())
+        Err("Candilix Studio did not close".into())
     };
     if outcome.is_ok() {
         // The download is not needed any more (`staged` is inside the staging folder; its record too).

@@ -929,7 +929,7 @@ mod tests {
         // Saved and opened again.
         let d = std::env::temp_dir().join(format!("lemon-container-{}", std::process::id()));
         std::fs::create_dir_all(&d).unwrap();
-        let path = d.join("Channel.lemon");
+        let path = d.join("Channel.candilix");
         a.save_to(path.clone());
         let saved = members(&a.state.session, 0, CHANNEL).unwrap();
         let mut back = App::new(None);
@@ -1174,7 +1174,7 @@ mod tests {
         // Saved in a .lemon file and opened again.
         let d = std::env::temp_dir().join(format!("lemon-container-own-{}", std::process::id()));
         std::fs::create_dir_all(&d).unwrap();
-        let path = d.join("Own.lemon");
+        let path = d.join("Own.candilix");
         a.save_to(path.clone());
         let saved = members(&a.state.session, 2, 1).unwrap();
         let mut back = App::new(None);
@@ -1207,7 +1207,7 @@ mod tests {
         a.reset_hosted();
         a.state.session.plugins.effects = crate::plugins::builtin_effects();
         let effect = |a: &App, n: &str| a.state.session.plugins.effects.iter().position(|e| e.desc.name == n).unwrap_or_else(|| panic!("{n}"));
-        let (lim, delay) = (effect(&a, "Lemon Limiter"), effect(&a, "Lemon Delay"));
+        let (lim, delay) = (effect(&a, "Studio Limiter"), effect(&a, "Studio Delay"));
         let wrapped = os_flp::wrapper::encode(None, &crate::project_plugins::plugin_ref(&a.state.session.plugins.effects[delay].desc, vec![9, 9]));
         let fl_lim = [7u8; 169];
         let nodes: [(&str, &str, &[u8]); 3] = [("Fruity Limiter", "Compressor", &fl_lim), ("Fruity Squeeze", "Fruity Squeeze", &[5, 5]), (os_flp::wrapper::WRAPPER, "Echo", &wrapped)];
@@ -1229,7 +1229,7 @@ mod tests {
             shown,
             [(1, uid(lim), 1.0, 0.0, Some("Compressor".into())), (2, "native:Fruity Squeeze".into(), 1.0, 0.0, None), (3, uid(delay), 1.0, 0.0, Some("Echo".into()))]
         );
-        assert_eq!(list[0].state, crate::plugins::recreation_state_from_fl("Lemon Limiter", &fl_lim).unwrap(), "the recreation's reader");
+        assert_eq!(list[0].state, crate::plugins::recreation_state_from_fl("Studio Limiter", &fl_lim).unwrap(), "the recreation's reader");
         assert_eq!((list[1].name.as_str(), list[1].state.as_slice()), ("Fruity Squeeze", &[5, 5][..]), "kept");
         assert_eq!(list[2].state, [9, 9], "the wrapped plugin's own state");
         let t = crate::mixer::track(&a.state.session, 2).unwrap();

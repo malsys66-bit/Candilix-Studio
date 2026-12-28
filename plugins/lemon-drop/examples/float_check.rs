@@ -408,7 +408,7 @@ mod check {
         let host = unsafe { NSWindow::initWithContentRect_styleMask_backing_defer(NSWindow::alloc(mtm), frame, style, NSBackingStoreType::Buffered, false) };
         // SAFETY: as above.
         unsafe { host.setReleasedWhenClosed(false) };
-        host.setTitle(&NSString::from_str("Lemon Drop float check (test window)"));
+        host.setTitle(&NSString::from_str("Studio Visualiser float check (test window)"));
         host.orderFrontRegardless();
         let content = host.contentView().unwrap();
 
@@ -780,7 +780,7 @@ mod check {
         println!("== Presets over the desktop");
         back.orderFrontRegardless();
         float.orderFrontRegardless();
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/os-session/factory-presets/Lemon Drop/Themes");
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/os-session/factory-presets/Studio Visualiser/Themes");
         let keep = params.current().1;
         for name in ["Scope over desktop", "Spectrum over desktop", "Vectorscope over desktop", "Meter over desktop", "Acrylic oscilloscope", "Frosted glass"] {
             let b = std::fs::read(root.join(format!("{name}.ospreset"))).unwrap();

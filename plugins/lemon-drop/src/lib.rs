@@ -36,7 +36,7 @@ use nih_plug::prelude::*;
 use state::State;
 
 /// The plugin's name: the one place it is spelled.
-pub const NAME: &str = "Lemon Drop";
+pub const NAME: &str = "Studio Visualiser";
 
 /// The original's state (event 213's bytes) as a persisted field: a hex string.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -228,7 +228,7 @@ impl Drop for LemonDrop {
 
 impl Plugin for LemonDrop {
     const NAME: &'static str = NAME;
-    const VENDOR: &'static str = "Lemon Studio";
+    const VENDOR: &'static str = "Candilix Studio";
     const URL: &'static str = "";
     const EMAIL: &'static str = "";
     const VERSION: &'static str = env!("CARGO_PKG_VERSION");
@@ -268,7 +268,7 @@ impl Plugin for LemonDrop {
 
 impl ClapPlugin for LemonDrop {
     const CLAP_ID: &'static str = "org.lemonstudio.lemon-drop";
-    const CLAP_DESCRIPTION: Option<&'static str> = Some("Lemon Studio's audio visualizer");
+    const CLAP_DESCRIPTION: Option<&'static str> = Some("Candilix Studio's audio visualizer");
     const CLAP_MANUAL_URL: Option<&'static str> = None;
     const CLAP_SUPPORT_URL: Option<&'static str> = None;
     const CLAP_FEATURES: &'static [ClapFeature] = &[ClapFeature::AudioEffect, ClapFeature::Analyzer, ClapFeature::Stereo];
@@ -318,7 +318,7 @@ mod tests {
     /// the plugin's saved state with a version 9 state that reads and writes back as it is; Default is a new Lemon Drop.
     #[test]
     fn factory_presets_hold_readable_states() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/os-session/factory-presets/Lemon Drop");
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/os-session/factory-presets/Studio Visualiser");
         let (mut n, mut walk) = (0, vec![root.clone()]);
         while let Some(d) = walk.pop() {
             for e in std::fs::read_dir(&d).unwrap() {
@@ -331,7 +331,7 @@ mod tests {
                 let mut part = b.splitn(3, |&c| c == b'\n');
                 assert_eq!(part.next(), Some(&b"OSPRESET 1"[..]), "{p:?}");
                 let head = std::str::from_utf8(part.next().unwrap()).unwrap();
-                assert!(head.starts_with("plugin=Lemon Drop\tid=clap:org.lemonstudio.lemon-drop\t") && !head.contains("body="), "{p:?}");
+                assert!(head.starts_with("plugin=Studio Visualiser\tid=clap:org.lemonstudio.lemon-drop\t") && !head.contains("body="), "{p:?}");
                 let fl = fl_from_plugin_state(part.next().unwrap()).unwrap_or_else(|| panic!("{p:?}"));
                 let st = State::from_bytes(&fl).unwrap_or_else(|| panic!("{p:?}"));
                 assert_eq!(st.to_bytes(), fl, "{p:?}");

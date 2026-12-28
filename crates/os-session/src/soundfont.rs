@@ -15,7 +15,7 @@ use os_model::{Channel, ChannelKind, Project};
 use crate::plugins::{Plugins, FX_KEY};
 
 /// The built-in plugin's name (picker, window title).
-pub const LEMON_SOUNDFONT: &str = "Lemon SoundFont Player";
+pub const LEMON_SOUNDFONT: &str = "Studio SoundFont Player";
 /// The plugin id new channels store for it (event 201): the 32-bit player's, which the 64-bit player opens too.
 pub const FILE_NAME: &str = "Fruity soundfont player";
 /// The 64-bit player's own id.

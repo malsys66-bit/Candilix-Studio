@@ -84,7 +84,7 @@ impl LemonPeakController {
 
 impl Plugin for LemonPeakController {
     const NAME: &'static str = SPEC.name;
-    const VENDOR: &'static str = "Lemon Studio";
+    const VENDOR: &'static str = "Candilix Studio";
     const URL: &'static str = "";
     const EMAIL: &'static str = "";
     const VERSION: &'static str = env!("CARGO_PKG_VERSION");
@@ -170,7 +170,7 @@ impl Plugin for LemonPeakController {
 
 impl ClapPlugin for LemonPeakController {
     const CLAP_ID: &'static str = "org.lemonstudio.lemon-peak-controller";
-    const CLAP_DESCRIPTION: Option<&'static str> = Some("Lemon Studio's peak controller");
+    const CLAP_DESCRIPTION: Option<&'static str> = Some("Candilix Studio's peak controller");
     const CLAP_MANUAL_URL: Option<&'static str> = None;
     const CLAP_SUPPORT_URL: Option<&'static str> = None;
     const CLAP_FEATURES: &'static [ClapFeature] = &[ClapFeature::AudioEffect, ClapFeature::Analyzer, ClapFeature::Stereo];
@@ -197,6 +197,6 @@ mod tests {
     fn a_new_instance_is_the_originals_default() {
         let p = LemonPeakController::default();
         assert_eq!(p.core.s, os_engine::effects::peak_ctrl::Settings::default());
-        assert_eq!(<LemonPeakController as Plugin>::NAME, "Lemon Peak Controller");
+        assert_eq!(<LemonPeakController as Plugin>::NAME, "Studio Peak Controller");
     }
 }

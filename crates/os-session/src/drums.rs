@@ -15,7 +15,7 @@ use os_model::{Channel, ChannelKind, Project};
 use crate::plugins::{Plugins, FX_KEY};
 
 /// The built-in plugin's name (picker, window title).
-pub const LEMON_DRUMS: &str = "Lemon Drum Sampler";
+pub const LEMON_DRUMS: &str = "Studio Drum Sampler";
 /// The plugin id project files store for it (event 201).
 pub const FILE_NAME: &str = "FPC";
 
@@ -182,7 +182,7 @@ mod tests {
         let mut pl = Plugins::default();
         pl.available = crate::plugins::builtin();
         pl.set_rate(48000);
-        let index = pl.index_of(LEMON_DRUMS).expect("built-in Lemon Drum Sampler");
+        let index = pl.index_of(LEMON_DRUMS).expect("built-in Studio Drum Sampler");
         assert!(crate::project_plugins::is_builtin(&pl.available[index].desc));
         assert_eq!(crate::plugin_db::category(&pl.available[index].desc), "Sampler");
         let fl = state_for(&path);

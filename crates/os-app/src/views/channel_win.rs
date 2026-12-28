@@ -126,7 +126,7 @@ fn paint_midi_out(ui: &mut Ui, s: &State, body: Rect) {
         let ly = body.y + 10.0 + 24.0 * i as f32;
         ui.c.text(f, body.x + 12.0, ly, t.text_dim, k);
         if knobs.is_empty() {
-            ui.c.text(f, body.x + 100.0, ly, t.text, "Lemon MIDI Out");
+            ui.c.text(f, body.x + 100.0, ly, t.text, "Studio MIDI Out");
             continue;
         }
         for (j, &m) in knobs.iter().enumerate() {

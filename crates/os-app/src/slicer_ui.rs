@@ -191,7 +191,7 @@ mod tests {
         assert_eq!(st.path(), dropped.to_string_lossy());
         assert!(!st.slices.is_empty() && st.slices.iter().all(|s| s.name() != "Part 2"), "sliced anew");
         assert_eq!(a.state.session.project.channels.len(), channels, "no new channel");
-        assert!(a.state.message.as_deref().is_some_and(|m| m.contains("loaded in Lemon Slicer")), "{:?}", a.state.message);
+        assert!(a.state.message.as_deref().is_some_and(|m| m.contains("loaded in Studio Slicer")), "{:?}", a.state.message);
         assert!(a.state.session.plugin_edited, "the project counts as changed");
         // One undo step: the loop before comes back, and redo brings the dropped one again.
         assert_eq!(a.state.session.history.newest_done(), Some(crate::control::command::PLUGIN_STATE));
@@ -206,8 +206,8 @@ mod tests {
         std::fs::write(&bad, b"not audio").unwrap();
         assert!(a.loop_to_slicer(row, &bad.to_string_lossy()));
         assert_eq!(loaded(&a).path(), dropped.to_string_lossy(), "the loop stays");
-        assert!(a.state.message.as_deref().is_some_and(|m| m.starts_with("Lemon Slicer: ")), "{:?}", a.state.message);
-        assert!(!a.loop_to_slicer(0, &dropped.to_string_lossy()), "row 0 hosts no Lemon Slicer");
+        assert!(a.state.message.as_deref().is_some_and(|m| m.starts_with("Studio Slicer: ")), "{:?}", a.state.message);
+        assert!(!a.loop_to_slicer(0, &dropped.to_string_lossy()), "row 0 hosts no Studio Slicer");
         for p in [first, dropped, bad] {
             let _ = std::fs::remove_file(p);
         }

@@ -557,15 +557,15 @@ mod tests {
         let mut app = App::new(None);
         app.state.session.midi = crate::midi_in::MidiIn::open(&crate::settings_file::store(), || {});
         app.state.session.midi_out = crate::midi_out::MidiOut::start(app.state.session.transport.watch());
-        let name = app.state.session.midi.outputs.iter().find(|n| n.contains("LemonKeys")).cloned().expect("a LemonKeys output");
-        let input = midir::MidiInput::new("Lemon Studio clock test").unwrap();
-        let port = input.ports().into_iter().find(|p| input.port_name(p).is_ok_and(|n| n.contains("LemonKeys")));
+        let name = app.state.session.midi.outputs.iter().find(|n| n.contains("CandilixKeys")).cloned().expect("a CandilixKeys output");
+        let input = midir::MidiInput::new("Candilix Studio clock test").unwrap();
+        let port = input.ports().into_iter().find(|p| input.port_name(p).is_ok_and(|n| n.contains("CandilixKeys")));
         let got: Arc<Mutex<Vec<u8>>> = Arc::default();
         let sink = got.clone();
-        let mut input = midir::MidiInput::new("Lemon Studio clock test").unwrap();
+        let mut input = midir::MidiInput::new("Candilix Studio clock test").unwrap();
         input.ignore(midir::Ignore::None);
         let _conn = input
-            .connect(&port.expect("a LemonKeys input"), "clock", move |_, b, _| sink.lock().unwrap().push(b[0]), ())
+            .connect(&port.expect("a CandilixKeys input"), "clock", move |_, b, _| sink.lock().unwrap().push(b[0]), ())
             .unwrap();
         cfg::set_output(&crate::settings_file::store(), &name, cfg::OutCfg { sync: true, ..cfg::OutCfg::default() });
         Switch::Output.set(&crate::settings_file::store(), true);

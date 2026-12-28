@@ -142,7 +142,7 @@ define_class!(
     // SAFETY: NSView has no subclassing requirements; no `Drop`.
     #[unsafe(super(NSView, NSResponder))]
     #[thread_kind = MainThreadOnly]
-    #[name = "LemonStudioPluginFrame"]
+    #[name = "CandilixStudioPluginFrame"]
     #[ivars = Weak<Frame>]
     struct FrameView;
 
@@ -299,7 +299,7 @@ define_class!(
     // SAFETY: NSPanel has no subclassing requirements; no `Drop`.
     #[unsafe(super(NSPanel, NSWindow, NSResponder))]
     #[thread_kind = MainThreadOnly]
-    #[name = "LemonStudioPluginPanel"]
+    #[name = "CandilixStudioPluginPanel"]
     struct FramePanel;
 
     impl FramePanel {
@@ -1102,7 +1102,7 @@ define_class!(
     // SAFETY: NSView has no subclassing requirements; no `Drop`.
     #[unsafe(super(NSView, NSResponder))]
     #[thread_kind = MainThreadOnly]
-    #[name = "LemonStudioLiftedPopup"]
+    #[name = "CandilixStudioLiftedPopup"]
     struct LiftView;
 
     impl LiftView {

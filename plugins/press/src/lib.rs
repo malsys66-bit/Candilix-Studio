@@ -177,8 +177,8 @@ impl Press {
 }
 
 impl Plugin for Press {
-    const NAME: &'static str = "Press";
-    const VENDOR: &'static str = "Lemon Studio";
+    const NAME: &'static str = "Studio Maximiser";
+    const VENDOR: &'static str = "Candilix Studio";
     const URL: &'static str = "";
     const EMAIL: &'static str = "";
     const VERSION: &'static str = env!("CARGO_PKG_VERSION");
@@ -235,7 +235,7 @@ impl Plugin for Press {
 
 impl ClapPlugin for Press {
     const CLAP_ID: &'static str = "org.lemonstudio.press";
-    const CLAP_DESCRIPTION: Option<&'static str> = Some("Lemon Studio's multiband maximiser");
+    const CLAP_DESCRIPTION: Option<&'static str> = Some("Candilix Studio's multiband maximiser");
     const CLAP_MANUAL_URL: Option<&'static str> = None;
     const CLAP_SUPPORT_URL: Option<&'static str> = None;
     const CLAP_FEATURES: &'static [ClapFeature] = &[ClapFeature::AudioEffect, ClapFeature::Compressor, ClapFeature::Limiter, ClapFeature::Stereo];
@@ -292,7 +292,7 @@ mod tests {
     /// plugin's saved state with a Maximus state that reads; Default is the starting state.
     #[test]
     fn factory_presets_hold_readable_states() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/os-session/factory-presets/Press");
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/os-session/factory-presets/Studio Maximiser");
         let (mut n, mut walk) = (0, vec![root.clone()]);
         while let Some(d) = walk.pop() {
             for e in std::fs::read_dir(&d).unwrap() {

@@ -206,8 +206,8 @@ mod tests {
         let index = a.state.session.plugins.index_of(LEMON_TRIO).unwrap();
         let pick = |a: &App, target| crate::plugin_menu::items(&a.state, target, true).into_iter().find(|it| it.label == LEMON_TRIO).map(|it| it.cmd);
         let n = a.state.session.project.channels.len();
-        assert!(crate::rack::add_one_items(&a.state).iter().any(|it| it.label == LEMON_TRIO), "Add one lists Lemon Trio");
-        let cmd = pick(&a, Target::Gen(None)).expect("the generator menu lists Lemon Trio");
+        assert!(crate::rack::add_one_items(&a.state).iter().any(|it| it.label == LEMON_TRIO), "Add one lists Studio Trio");
+        let cmd = pick(&a, Target::Gen(None)).expect("the generator menu lists Studio Trio");
         crate::playlist::run(&mut a, cmd);
         assert_eq!(a.state.session.project.channels.len(), n + 1);
         assert_eq!(a.state.session.pending_plugin, Some((n, index)));
@@ -274,7 +274,7 @@ mod tests {
             a.sync_osc3();
             for &r in &rows {
                 let st = project.channels[r].plugin_state.clone().expect("3x Osc state");
-                let hosted = a.state.session.plugins.osc3_file_state(r).expect("a Lemon Trio");
+                let hosted = a.state.session.plugins.osc3_file_state(r).expect("a Studio Trio");
                 if st.len() < op::STATE_LEN {
                     // An older version's state (projects older than FL 21): its fields kept, the channel's records
                     // and filter added, the rest the defaults, at the current version.

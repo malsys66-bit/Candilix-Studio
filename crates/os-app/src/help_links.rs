@@ -7,13 +7,13 @@
 //! out on GitHub: the releases (the site has no changelog of its own and links to them too), bug reports and the
 //! source code. Diagnostics writes a report instead (`crate::diagnostics`).
 
-pub const WEBSITE_URL: &str = "https://getlemonstudio.app/";
+pub const WEBSITE_URL: &str = "https://candilix.co.uk/";
 pub const HELP_INDEX_URL: &str = "https://getlemonstudio.app/wiki/";
 pub const SHORTCUTS_URL: &str = "https://getlemonstudio.app/wiki/reference/keyboard-shortcuts/";
 pub const TROUBLESHOOTING_URL: &str = "https://getlemonstudio.app/wiki/reference/troubleshooting/";
-pub const WHATS_NEW_URL: &str = "https://github.com/ItsAlphaNeon/Lemon-Studio/releases";
-pub const REPORT_BUG_URL: &str = "https://github.com/ItsAlphaNeon/Lemon-Studio/issues/new/choose";
-pub const SOURCE_CODE_URL: &str = "https://github.com/ItsAlphaNeon/Lemon-Studio";
+pub const WHATS_NEW_URL: &str = "https://github.com/malsys66-bit/Candilix-Studio/actions";
+pub const REPORT_BUG_URL: &str = "https://github.com/malsys66-bit/Candilix-Studio/issues";
+pub const SOURCE_CODE_URL: &str = "https://github.com/malsys66-bit/Candilix-Studio";
 
 /// HELP ▸ Tutorials ▸, as (entry, page): the wiki's pages for starting out, in the order it gives them.
 pub const TUTORIALS: [(&str, &str); 5] = [
@@ -30,35 +30,35 @@ pub const PLUGINS_URL: &str = "https://getlemonstudio.app/wiki/plugins/";
 /// The wiki's page on each of Lemon Studio's own plugins that can sit in a mixer slot, as (plugin, page under
 /// `PLUGINS_URL`).
 const PLUGIN_PAGES: [(&str, &str); 29] = [
-    ("Lemon Sampler", "instruments/lemon-sampler"),
-    ("Lemon Trio", "instruments/lemon-trio"),
-    ("Citrus", "instruments/citrus"),
-    ("Smith", "instruments/smith"),
-    ("Lemon Slicer", "instruments/lemon-slicer"),
-    ("Lemon Drum Sampler", "instruments/lemon-drum-sampler"),
-    ("Lemon SoundFont Player", "instruments/lemon-soundfont-player"),
-    ("Lemon Parametric EQ", "effects/lemon-parametric-eq"),
-    ("Pulp Filter", "effects/pulp-filter"),
-    ("Press", "effects/press"),
-    ("Lemon Limiter", "effects/lemon-limiter"),
-    ("Lemon Reverb", "effects/lemon-reverb"),
-    ("Lemon Delay", "effects/lemon-delay"),
-    ("Lemon Soft Clipper", "effects/lemon-soft-clipper"),
-    ("Lemon Fast Distortion", "effects/lemon-fast-distortion"),
-    ("Lemon Balance", "effects/lemon-balance"),
-    ("Lemon Stereo Enhancer", "effects/lemon-stereo-enhancer"),
-    ("Lemon Transient Processor", "effects/lemon-transient-processor"),
-    ("Lemon Chorus", "effects/lemon-chorus"),
-    ("Lemon Stereo Shaper", "effects/lemon-stereo-shaper"),
-    ("Lemon Filter", "effects/lemon-filter"),
-    ("Lemon Flanger", "effects/lemon-flanger"),
-    ("Lemon Phaser", "effects/lemon-phaser"),
-    ("Lemon Vocoder", "effects/lemon-vocoder"),
-    ("Lemon Drop", "effects/lemon-drop"),
-    ("Lemon Peak Controller", "controllers/lemon-peak-controller"),
-    ("Lemon Formula Controller", "controllers/lemon-formula-controller"),
-    ("Tesla", "tools/tesla"),
-    ("Lemon Container", "tools/lemon-container"),
+    ("Studio Sampler", "instruments/lemon-sampler"),
+    ("Studio Trio", "instruments/lemon-trio"),
+    ("Studio FM Six", "instruments/citrus"),
+    ("Studio Additive", "instruments/smith"),
+    ("Studio Slicer", "instruments/lemon-slicer"),
+    ("Studio Drum Sampler", "instruments/lemon-drum-sampler"),
+    ("Studio SoundFont Player", "instruments/lemon-soundfont-player"),
+    ("Studio Parametric EQ", "effects/lemon-parametric-eq"),
+    ("Studio Multi Filter", "effects/pulp-filter"),
+    ("Studio Maximiser", "effects/press"),
+    ("Studio Limiter", "effects/lemon-limiter"),
+    ("Studio Reverb", "effects/lemon-reverb"),
+    ("Studio Delay", "effects/lemon-delay"),
+    ("Studio Soft Clipper", "effects/lemon-soft-clipper"),
+    ("Studio Fast Distortion", "effects/lemon-fast-distortion"),
+    ("Studio Balance", "effects/lemon-balance"),
+    ("Studio Stereo Enhancer", "effects/lemon-stereo-enhancer"),
+    ("Studio Transient Processor", "effects/lemon-transient-processor"),
+    ("Studio Chorus", "effects/lemon-chorus"),
+    ("Studio Stereo Shaper", "effects/lemon-stereo-shaper"),
+    ("Studio Filter", "effects/lemon-filter"),
+    ("Studio Flanger", "effects/lemon-flanger"),
+    ("Studio Phaser", "effects/lemon-phaser"),
+    ("Studio Vocoder", "effects/lemon-vocoder"),
+    ("Studio Visualiser", "effects/lemon-drop"),
+    ("Studio Peak Controller", "controllers/lemon-peak-controller"),
+    ("Studio Formula Controller", "controllers/lemon-formula-controller"),
+    ("Studio Wave Editor", "tools/tesla"),
+    ("Studio Container", "tools/lemon-container"),
 ];
 
 /// A plugin menu's Help for Lemon Studio's own plugin `name`: its page in the wiki, or the wiki's overview of them if
@@ -111,7 +111,7 @@ mod tests {
             ("Troubleshooting", super::TROUBLESHOOTING_URL),
             ("Report a bug", super::REPORT_BUG_URL),
             ("What's new", super::WHATS_NEW_URL),
-            ("Lemon Studio website", super::WEBSITE_URL),
+            ("Candilix Studio website", super::WEBSITE_URL),
         ] {
             assert!(works(HELP_MENU, item_at(HELP_MENU, at(label)).unwrap()));
             app.menu_item(HELP_MENU, at(label));

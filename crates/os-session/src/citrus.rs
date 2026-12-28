@@ -17,7 +17,7 @@ use os_model::{Channel, ChannelKind, Project};
 use crate::plugins::{Plugins, FX_KEY};
 
 /// The built-in plugin's name (picker, window title).
-pub const CITRUS: &str = "Citrus";
+pub const CITRUS: &str = "Studio FM Six";
 
 /// A Sytrus channel's automation clips target its Modulation X and Y as parameters 18 and 19; they are Citrus's parameters 0
 /// and 1 (spec: plugins/plugin-parameters.md section 3).
@@ -111,7 +111,7 @@ pub fn fst_state(path: &Path) -> Option<Result<Vec<u8>, String>> {
         Some(
             std::fs::read(path)
                 .map_err(|e| format!("{}: {e}", path.display()))
-                .and_then(|b| citrus::preset::state_from_fst(&b).ok_or_else(|| format!("{} holds no patch Citrus can read", path.display())))
+                .and_then(|b| citrus::preset::state_from_fst(&b).ok_or_else(|| format!("{} holds no patch Studio FM Six can read", path.display())))
                 .map(|fl| citrus::plugin_state_from_fl(&fl)),
         )
     }
@@ -187,7 +187,7 @@ mod tests {
         let mut pl = Plugins::default();
         pl.available = crate::plugins::builtin();
         pl.set_rate(48000);
-        let index = pl.index_of(CITRUS).expect("built-in Citrus");
+        let index = pl.index_of(CITRUS).expect("built-in Studio FM Six");
         assert!(crate::project_plugins::is_builtin(&pl.available[index].desc));
         let fl = saw_state();
         pl.create_with(2, index, Some(&citrus::plugin_state_from_fl(&fl))).unwrap();

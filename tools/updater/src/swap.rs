@@ -214,7 +214,7 @@ mod tests {
     #[test]
     fn a_file_is_replaced_in_place() {
         let d = temp("file");
-        let (staged, target) = (d.join("staged.bin"), d.join("Lemon Studio.exe"));
+        let (staged, target) = (d.join("staged.bin"), d.join("Candilix Studio.exe"));
         std::fs::write(&staged, b"new").unwrap();
         std::fs::write(&target, b"old").unwrap();
         replace(&staged, &target).unwrap();
@@ -222,7 +222,7 @@ mod tests {
         // Only the program is left (the staged copy is the caller's to delete).
         let mut left: Vec<String> = std::fs::read_dir(&d).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
         left.sort();
-        assert_eq!(left, ["Lemon Studio.exe", "staged.bin"]);
+        assert_eq!(left, ["Candilix Studio.exe", "staged.bin"]);
         std::fs::remove_dir_all(&d).unwrap();
     }
 
@@ -230,7 +230,7 @@ mod tests {
     #[test]
     fn a_bundle_is_replaced_in_place() {
         let d = temp("bundle");
-        let (staged, target) = (d.join("staged/Lemon Studio.app"), d.join("Lemon Studio.app"));
+        let (staged, target) = (d.join("staged/Candilix Studio.app"), d.join("Candilix Studio.app"));
         std::fs::create_dir_all(staged.join("Contents/MacOS")).unwrap();
         std::fs::write(staged.join("Contents/MacOS/lemonstudio"), b"new").unwrap();
         std::fs::create_dir_all(target.join("Contents/MacOS")).unwrap();
@@ -239,7 +239,7 @@ mod tests {
         replace(&staged, &target).unwrap();
         assert_eq!(std::fs::read(target.join("Contents/MacOS/lemonstudio")).unwrap(), b"new");
         assert!(!target.join("Contents/stale").exists());
-        assert!(!d.join(".Lemon Studio.app.old").exists());
+        assert!(!d.join(".Candilix Studio.app.old").exists());
         std::fs::remove_dir_all(&d).unwrap();
     }
 

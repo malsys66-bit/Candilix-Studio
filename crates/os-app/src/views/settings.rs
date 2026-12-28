@@ -249,7 +249,7 @@ pub const PLUGINS: usize = 5;
 pub const NATIVE_HOST_CHECK: &str = "Experimental: host installed native plugins";
 /// Shown only while the native host is on: an opened project's native plugins are played by the installed plugins,
 /// never by the built-in Lemon recreations (spec plugins/fruity-abi.md "Opened projects").
-pub const NATIVE_FIRST_CHECK: &str = "Experimental: real native plugins instead of Lemon recreations";
+pub const NATIVE_FIRST_CHECK: &str = "Experimental: real native plugins instead of the Studio versions";
 /// Plugin manager checks (spec: ui/plugin-manager.md §2).
 pub const STARTUP_CHECK: &str = "Scan for new plugins at startup";
 pub const ERRORS_CHECK: &str = "Rescan plugins with errors";
@@ -325,7 +325,7 @@ fn update_lines() -> Vec<Row> {
 /// MIDI: lists the devices again (`App::midi_refresh`); Update MIDI scripts stays greyed with its reason.
 pub const REFRESH_MIDI: &str = "Refresh device list";
 pub const UPDATE_SCRIPTS: &str = "Update MIDI scripts";
-const NO_SCRIPTS: &str = "Lemon Studio has no MIDI scripts";
+const NO_SCRIPTS: &str = "Candilix Studio has no MIDI scripts";
 /// MIDI: Performance mode MIDI channel stays greyed with its reason.
 
 /// `LIVE`, and the checks declared in `crate::prefs`.
@@ -350,7 +350,7 @@ pub const BUFFER_LENGTH: &str = "Buffer length";
 pub const MODE: &str = "Mode";
 pub const MODE_SHARED: &str = "Shared (other programs play too)";
 #[cfg(not(target_os = "linux"))]
-pub const MODE_EXCLUSIVE: &str = "Exclusive (Lemon Studio alone, smaller buffers)";
+pub const MODE_EXCLUSIVE: &str = "Exclusive (Candilix Studio alone, smaller buffers)";
 #[cfg(target_os = "linux")]
 pub const MODE_EXCLUSIVE: &str = "Exclusive (ALSA directly, past the sound server)";
 /// Linux: as a client of the JACK server (`audio_cfg::AudioCfg::jack`).
@@ -654,15 +654,15 @@ pub fn page(tab: usize, s: &State) -> Vec<Group> {
                         let device = st.audio.device.as_deref().unwrap_or("the default device");
                         let alone = exclusive.then(|| {
                             let line = if cfg!(windows) {
-                                format!("Other programs can't play on {device} while Lemon Studio has it open.")
+                                format!("Other programs can't play on {device} while Candilix Studio has it open.")
                             } else {
-                                format!("Other programs can't play on {device} while Lemon Studio has it open through ALSA (it lets go once nothing plays).")
+                                format!("Other programs can't play on {device} while Candilix Studio has it open through ALSA (it lets go once nothing plays).")
                             };
                             Text(line, true)
                         });
                         // JACK: its server sets the rate and buffer length; the ports connect to the system's own.
                         let jack = st.audio.jack().then(|| {
-                            Text("Lemon Studio plays as a JACK client at the server's rate and buffer length (set them in the server, e.g. qjackctl); its ports connect to the system playback and capture ports. With no JACK server running it plays as in shared mode.".into(), true)
+                            Text("Candilix Studio plays as a JACK client at the server's rate and buffer length (set them in the server, e.g. qjackctl); its ports connect to the system playback and capture ports. With no JACK server running it plays as in shared mode.".into(), true)
                         });
                         std::iter::once(mode).chain(alone).chain(jack).collect()
                     } else {
@@ -964,7 +964,7 @@ pub fn page(tab: usize, s: &State) -> Vec<Group> {
         }
         DEBUG => {
             let mut lines = vec![
-                format!("Lemon Studio {}", crate::version::text()),
+                format!("Candilix Studio {}", crate::version::text()),
                 format!("Project: {}", s.session.path.as_ref().map_or("(new project)".into(), |p| p.display().to_string())),
                 format!("Saved by: {}", s.session.project.saved_by),
                 format!("PPQ {}, tempo {:.3}", s.session.project.ppq, s.tempo()),
@@ -986,8 +986,9 @@ pub fn page(tab: usize, s: &State) -> Vec<Group> {
             g("", [
                 vec![
                     Gap(20.0),
-                    Big(format!("Lemon Studio {}", crate::version::staged())),
+                    Big(format!("Candilix Studio {}", crate::version::staged())),
                     txt("A digital audio workstation written in Rust."),
+                    txt("By DJ Candilix. A modified version of Lemon Studio,"),
                     txt("Copyright (C) 2026 ItsAlphaNeon and the Lemon Studio contributors."),
                     Buttons(vec![(WEBSITE, 80.0), (WIKI, 64.0), (SOURCE_CODE, 100.0)]),
                     Gap(10.0),
@@ -1010,12 +1011,11 @@ pub fn page(tab: usize, s: &State) -> Vec<Group> {
             .flatten()
             .collect()),
             g("Licence", vec![
-                Big("Lemon Studio needs no account.".into()),
+                Big("Candilix Studio needs no account.".into()),
                 txt("It is free software: you can redistribute it and/or modify it under the terms"),
                 txt("of the GNU General Public License, version 3 or (at your option) any later version."),
                 txt("It comes with ABSOLUTELY NO WARRANTY. Licence: https://www.gnu.org/licenses/"),
-                txt("No registration and no usage data. Release builds ask GitHub for updates"),
-                txt("(Settings > General > Updates); a build from source never goes online."),
+                txt("No registration and no usage data. It never goes online by itself."),
             ]),
         ],
     }

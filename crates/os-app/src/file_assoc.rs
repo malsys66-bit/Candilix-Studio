@@ -14,21 +14,21 @@
 use crate::app::App;
 
 /// Lemon Studio's own file type for `.flp` files (spec).
-pub const PROG_ID: &str = "LemonStudio.Project";
+pub const PROG_ID: &str = "CandilixStudio.Project";
 /// The extension it registers.
 pub const EXT: &str = ".flp";
 /// Lemon Studio's own project files (spec: flp/lemon-format.md): no other program has them, so they are simply ours
 /// while the box is ticked.
-pub const LEMON_EXT: &str = ".lemon";
+pub const LEMON_EXT: &str = ".candilix";
 /// The type's description and the open verb's name (spec).
-const DESCRIPTION: &str = "Lemon Studio project";
+const DESCRIPTION: &str = "Candilix Studio project";
 const FRIENDLY_NAME: &str = crate::version::NAME;
 /// The per-user classes, where every write goes (`Root::Classes`).
 const CLASSES: &str = r"Software\Classes";
 /// Windows' "Open with ▸ Always" choice for `.flp` (`Root::User`), value `ProgId`.
 const USER_CHOICE: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.flp\UserChoice";
 /// The hint bar's text when a `UserChoice` keeps another program after a tick (spec).
-pub const BLOCKED_HINT: &str = "Windows opens .flp files with another program: choose Lemon Studio under Open with ▸ Choose another app";
+pub const BLOCKED_HINT: &str = "Windows opens .flp files with another program: choose Candilix Studio under Open with ▸ Choose another app";
 
 /// Where a read looks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -353,7 +353,7 @@ mod tests {
     use os_ui::{Canvas, Rect};
 
     /// The made-up program path `program` gives in tests.
-    pub const PROGRAM: &str = r"C:\Programs\Lemon Studio\lemonstudio.exe";
+    pub const PROGRAM: &str = r"C:\Programs\Candilix Studio\lemonstudio.exe";
     const OTHER: &str = r"C:\Program Files\Other DAW\other.exe";
     const FL_TYPE: &str = "Other.flp.1";
 
@@ -393,14 +393,14 @@ mod tests {
             ops,
             [
                 Op::DeleteValue { key: PROG_ID.into(), name: "Previous" },
-                set(PROG_ID, "", "Lemon Studio project"),
-                set(r"LemonStudio.Project\DefaultIcon", "", &format!("\"{PROGRAM}\",0")),
-                set(r"LemonStudio.Project\shell\open", "FriendlyAppName", "Lemon Studio"),
-                set(r"LemonStudio.Project\shell\open\command", "", &format!("\"{PROGRAM}\" \"%1\"")),
+                set(PROG_ID, "", "Candilix Studio project"),
+                set(r"CandilixStudio.Project\DefaultIcon", "", &format!("\"{PROGRAM}\",0")),
+                set(r"CandilixStudio.Project\shell\open", "FriendlyAppName", "Candilix Studio"),
+                set(r"CandilixStudio.Project\shell\open\command", "", &format!("\"{PROGRAM}\" \"%1\"")),
                 set(".flp", "", PROG_ID),
                 set(r".flp\OpenWithProgids", PROG_ID, ""),
-                set(".lemon", "", PROG_ID),
-                set(r".lemon\OpenWithProgids", PROG_ID, ""),
+                set(".candilix", "", PROG_ID),
+                set(r".candilix\OpenWithProgids", PROG_ID, ""),
             ]
         );
         assert!(reg::apply(&ops));
@@ -412,8 +412,8 @@ mod tests {
             [
                 Op::DeleteValue { key: ".flp".into(), name: "" },
                 Op::DeleteValue { key: r".flp\OpenWithProgids".into(), name: PROG_ID },
-                Op::DeleteValue { key: ".lemon".into(), name: "" },
-                Op::DeleteValue { key: r".lemon\OpenWithProgids".into(), name: PROG_ID },
+                Op::DeleteValue { key: ".candilix".into(), name: "" },
+                Op::DeleteValue { key: r".candilix\OpenWithProgids".into(), name: PROG_ID },
                 Op::DeleteTree { key: PROG_ID.into() },
             ]
         );
@@ -463,7 +463,7 @@ mod tests {
         assert_eq!(seen().user_choice, Some((FL_TYPE.into(), Some(format!("\"{OTHER}\" \"%1\"")))));
         assert!(blocked(PROGRAM, &seen()) && !ticked(PROGRAM, &seen()));
         reg::put("HKCU", choice, "ProgId", "lemonstudio.project");
-        assert!(ticked(PROGRAM, &seen()), "Lemon Studio's own type, any case");
+        assert!(ticked(PROGRAM, &seen()), "Candilix Studio's own type, any case");
         reg::put("HKCU", choice, "ProgId", r"Applications\lemonstudio.exe");
         reg::put("HKCU", r"Software\Classes\Applications\lemonstudio.exe\shell\open\command", "", &format!("\"{PROGRAM}\" \"%1\""));
         assert!(ticked(PROGRAM, &seen()), "a type that runs this program");

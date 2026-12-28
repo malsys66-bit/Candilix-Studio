@@ -17,7 +17,7 @@ use os_model::{Channel, ChannelKind, Project};
 use crate::plugins::{Plugins, FX_KEY};
 
 /// The built-in plugin's name (picker, window title).
-pub const SMITH: &str = "Smith";
+pub const SMITH: &str = "Studio Additive";
 /// The plugin id project files store for it (event 201).
 pub const FILE_NAME: &str = "Ogun";
 
@@ -84,7 +84,7 @@ pub fn fst_state(path: &Path, plugin: &str) -> Option<Result<Vec<u8>, String>> {
                 .and_then(|b| {
                     smith::state_from_fst(&b)
                         .filter(|fl| smith::state::State::from_bytes(fl).is_some())
-                        .ok_or_else(|| format!("{} holds no patch Smith can read", path.display()))
+                        .ok_or_else(|| format!("{} holds no patch Studio Additive can read", path.display()))
                 })
                 .map(|fl| smith::plugin_state_from_fl(&fl)),
         )
@@ -163,7 +163,7 @@ mod tests {
         let mut pl = Plugins::default();
         pl.available = crate::plugins::builtin();
         pl.set_rate(48000);
-        let index = pl.index_of(SMITH).expect("built-in Smith");
+        let index = pl.index_of(SMITH).expect("built-in Studio Additive");
         assert!(crate::project_plugins::is_builtin(&pl.available[index].desc));
         let fl = patch();
         pl.create_with(2, index, Some(&smith::plugin_state_from_fl(&fl))).unwrap();

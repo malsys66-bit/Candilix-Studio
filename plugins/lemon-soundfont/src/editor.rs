@@ -273,7 +273,7 @@ impl Logic {
                 if mode == Mode::Classic { format!("{s}	Classic plays no built-in effects") } else { s }
             }
             Some(Target::Mode(m)) => Self::mode_hint(*m).into(),
-            Some(Target::Logo) => "Lemon SoundFont Player".into(),
+            Some(Target::Logo) => "Studio SoundFont Player".into(),
             None => String::new(),
         }
     }
@@ -415,7 +415,7 @@ impl Logic {
                 }
             }
             MenuReq::About => {
-                m.head("Lemon SoundFont Player", Cmd::None);
+                m.head("Studio SoundFont Player", Cmd::None);
                 m.add(MenuItem::item(&format!("Version {}", env!("CARGO_PKG_VERSION"))).enabled(false), Cmd::None);
             }
         }
@@ -559,7 +559,7 @@ mod win32 {
                 last_raw: u64::MAX,
                 last_patch: u64::MAX,
             });
-            let title = pw::wide("Lemon SoundFont Player");
+            let title = pw::wide("Studio SoundFont Player");
             let hwnd = CreateWindowExW(
                 0,
                 class.as_ptr(),
@@ -1102,7 +1102,7 @@ mod tests {
         let mut l = logic();
         let font = std::env::var("OS_SF2").map(std::path::PathBuf::from).unwrap_or_else(|_| {
             let p = std::env::temp_dir().join(format!("lemon-sf-ed-{}-shot.sf2", std::process::id()));
-            std::fs::write(&p, crate::sf2::tests::named_font_bytes(&[8000; 400], 44100, (0, 0), &[], 4, "Lemon Demo Kit", "Soft Strings")).unwrap();
+            std::fs::write(&p, crate::sf2::tests::named_font_bytes(&[8000; 400], 44100, (0, 0), &[], 4, "Studio Demo Kit", "Soft Strings")).unwrap();
             p
         });
         l.load(&font.to_string_lossy());

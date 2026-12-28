@@ -295,7 +295,7 @@ mod tests {
         let want = clips(&app.state.session)[1].props;
         let d = std::env::temp_dir().join(format!("os-app-clip-props-{}", std::process::id()));
         std::fs::create_dir_all(&d).unwrap();
-        for (name, kept) in [("Props.lemon", true), ("Props.flp", false)] {
+        for (name, kept) in [("Props.candilix", true), ("Props.flp", false)] {
             app.save_to(d.join(name));
             let said = app.state.message.clone().unwrap_or_default();
             assert_eq!(said.contains("not stored yet: audio clip pitch, pan and reverse"), !kept, "{name}: {said}");
@@ -315,8 +315,8 @@ mod tests {
             assert_eq!(at(0, true), Default::default(), "{name}");
         }
         // A build without the settings warns that the file uses them.
-        app.save_to(d.join("Props.lemon"));
-        let bytes = std::fs::read(d.join("Props.lemon")).unwrap();
+        app.save_to(d.join("Props.candilix"));
+        let bytes = std::fs::read(d.join("Props.candilix")).unwrap();
         let named = bytes.windows(os_session::clip_reverse::FEATURE.len()).any(|w| w == os_session::clip_reverse::FEATURE.as_bytes());
         assert!(named, "the file names the feature");
         let _ = std::fs::remove_dir_all(&d);
@@ -344,7 +344,7 @@ mod tests {
             crate::playlist::add_audio_clip(&mut a.state, &wav.to_string_lossy(), 0, 0).expect("audio clip added");
             let row = a.state.session.project.channels.len() - 1;
             a.plugin_tick();
-            assert!(a.state.session.hosted_rows.contains(&row), "Lemon Sampler hosts the audio clip channel");
+            assert!(a.state.session.hosted_rows.contains(&row), "Studio Sampler hosts the audio clip channel");
             a.state.session.transport.set_instruments(a.state.session.plugins.instruments());
             a.state.playlist.sel = vec![clips(&a.state.session).len() - 1];
             if rev {
@@ -352,7 +352,7 @@ mod tests {
             }
             run(&mut a, Cmd::PitchSelected(semis));
             os_session::clip_reverse::sync(&a.state.session);
-            let saved = std::env::temp_dir().join(format!("os-app-clip-rev-{}-{rev}-{semis}.lemon", std::process::id()));
+            let saved = std::env::temp_dir().join(format!("os-app-clip-rev-{}-{rev}-{semis}.candilix", std::process::id()));
             if reopen {
                 a.save_to(saved.clone());
                 a = fresh();
@@ -409,7 +409,7 @@ mod tests {
         };
         let copy_on = |a: &App, row: usize| {
             let p = &a.state.session.plugins;
-            let info = p.param_infos(row).into_iter().find(|i| i.name == lemon_sampler::params::REVERSED_COPY).expect("Lemon Sampler");
+            let info = p.param_infos(row).into_iter().find(|i| i.name == lemon_sampler::params::REVERSED_COPY).expect("Studio Sampler");
             p.param_value(row, info.id).expect("its value") > 0.5
         };
         let mut a = fresh();
@@ -423,7 +423,7 @@ mod tests {
         run(&mut a, Cmd::ReverseSelected);
         os_session::clip_reverse::sync(&a.state.session);
         assert!(copy_on(&a, row));
-        let saved = std::env::temp_dir().join(format!("os-app-rev-copy-{}.lemon", std::process::id()));
+        let saved = std::env::temp_dir().join(format!("os-app-rev-copy-{}.candilix", std::process::id()));
         a.save_to(saved.clone());
         let mut b = fresh();
         b.open(saved.clone());
@@ -495,7 +495,7 @@ mod tests {
         let wav = wav.to_string_lossy().to_string();
         let save = |app: &mut App, name: &str| {
             // Windows are kept as f32 in the file, as in FL's.
-            let path = dir.join(format!("{name}.lemon"));
+            let path = dir.join(format!("{name}.candilix"));
             app.save_to(path.clone());
             let mut back = App::new(None);
             back.open(path);
@@ -507,7 +507,7 @@ mod tests {
             };
             let (want, got) = (of(app), of(&back));
             assert_eq!(got, want, "{name} opens as saved");
-            back.save_to(dir.join(format!("{name}-resaved.lemon")));
+            back.save_to(dir.join(format!("{name}-resaved.candilix")));
             eprintln!("{name}: {want:?}");
         };
         let audio = |tracks: &[(bool, i32, f32)]| {

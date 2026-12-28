@@ -195,10 +195,10 @@ fn scenario_citrus_fx_chain() -> (Project, crate::plugins::Plugins) {
     ];
     host_inst(&mut plugins, 0, crate::citrus::CITRUS);
     host_fx(&mut p, &mut plugins, 1, 0, crate::plugins::LEMON_EQ);
-    host_fx(&mut p, &mut plugins, 1, 1, "Lemon Reverb");
-    host_fx(&mut p, &mut plugins, 1, 2, "Lemon Delay");
-    host_fx(&mut p, &mut plugins, 1, 3, "Lemon Soft Clipper");
-    host_fx(&mut p, &mut plugins, 0, 0, "Lemon Limiter");
+    host_fx(&mut p, &mut plugins, 1, 1, "Studio Reverb");
+    host_fx(&mut p, &mut plugins, 1, 2, "Studio Delay");
+    host_fx(&mut p, &mut plugins, 1, 3, "Studio Soft Clipper");
+    host_fx(&mut p, &mut plugins, 0, 0, "Studio Limiter");
     (p, plugins)
 }
 
@@ -216,7 +216,7 @@ fn scenario_sends_and_panning() -> (Project, crate::plugins::Plugins) {
     ];
     host_inst(&mut plugins, 0, crate::osc3::LEMON_TRIO);
     host_inst(&mut plugins, 1, crate::osc3::LEMON_TRIO);
-    host_fx(&mut p, &mut plugins, 3, 0, "Lemon Reverb");
+    host_fx(&mut p, &mut plugins, 3, 0, "Studio Reverb");
     (p, plugins)
 }
 
@@ -290,8 +290,8 @@ fn sound_ledger_multicore_matches_single_core_bit_for_bit() {
         host_inst(&mut plugins, 0, crate::osc3::LEMON_TRIO);
         host_inst(&mut plugins, 1, crate::citrus::CITRUS);
         host_inst(&mut plugins, 2, crate::osc3::LEMON_TRIO);
-        host_fx(&mut p, &mut plugins, 4, 0, "Lemon Reverb");
-        host_fx(&mut p, &mut plugins, 0, 0, "Lemon Limiter");
+        host_fx(&mut p, &mut plugins, 4, 0, "Studio Reverb");
+        host_fx(&mut p, &mut plugins, 0, 0, "Studio Limiter");
         (p, plugins)
     };
     let (p1, pl1) = build();

@@ -69,10 +69,10 @@ fn files_under(dir: &Path, out: &mut Vec<PathBuf>) {
 
 /// The files of data folder `dir` the project does not use (`used`: the files it refers to): those in its Samples,
 /// What Save writes: Lemon Studio's own project file (spec: flp/lemon-format.md).
-pub const EXT: &str = "lemon";
+pub const EXT: &str = "candilix";
 
 /// The project files Lemon Studio opens: its own, and the FLPs it migrates from (spec: flp/lemon-format.md).
-pub const PROJECT_EXTS: [&str; 2] = [EXT, "flp"];
+pub const PROJECT_EXTS: [&str; 3] = [EXT, "flp", "lemon"];
 
 /// Whether `p` is a project file by its extension (`.lemon` or `.flp`).
 pub fn is_project(p: &Path) -> bool {

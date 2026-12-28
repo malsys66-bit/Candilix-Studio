@@ -1788,8 +1788,8 @@ fn attach_console() {
 #[cfg(target_os = "linux")]
 fn name_audio_streams() {
     let names = [
-        ("PIPEWIRE_ALSA", "{ application.name = \"Lemon Studio\" node.description = \"Lemon Studio\" application.icon-name = \"lemonstudio\" }"),
-        ("PULSE_PROP", "application.name='Lemon Studio' application.icon_name=lemonstudio"),
+        ("PIPEWIRE_ALSA", "{ application.name = \"Candilix Studio\" node.description = \"Candilix Studio\" application.icon-name = \"lemonstudio\" }"),
+        ("PULSE_PROP", "application.name='Candilix Studio' application.icon_name=lemonstudio"),
     ];
     for (var, value) in names {
         if std::env::var_os(var).is_none() {
@@ -1840,7 +1840,7 @@ pub fn run() {
     }
     // The control plane's socket (spec: roadmap/control-plane.md): beside the window, or without one.
     let control = control::server::Flags::take(&mut args).unwrap_or_else(|e| {
-        eprintln!("Lemon Studio: {e}");
+        eprintln!("Candilix Studio: {e}");
         std::process::exit(2);
     });
     let level = control.level.unwrap_or(control::Level::Edit);
@@ -1901,7 +1901,7 @@ pub fn run() {
                     server.token = control.token.clone();
                 }
                 let m = format!("Control plane: {}", server.describe());
-                eprintln!("Lemon Studio: {m}");
+                eprintln!("Candilix Studio: {m}");
                 app.listen(server);
                 m
             }

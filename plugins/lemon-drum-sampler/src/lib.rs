@@ -159,8 +159,8 @@ impl LemonDrumSampler {
 }
 
 impl Plugin for LemonDrumSampler {
-    const NAME: &'static str = "Lemon Drum Sampler";
-    const VENDOR: &'static str = "Lemon Studio";
+    const NAME: &'static str = "Studio Drum Sampler";
+    const VENDOR: &'static str = "Candilix Studio";
     const URL: &'static str = "";
     const EMAIL: &'static str = "";
     const VERSION: &'static str = env!("CARGO_PKG_VERSION");
@@ -246,7 +246,7 @@ impl Plugin for LemonDrumSampler {
 
 impl ClapPlugin for LemonDrumSampler {
     const CLAP_ID: &'static str = "org.lemonstudio.lemon-drum-sampler";
-    const CLAP_DESCRIPTION: Option<&'static str> = Some("Lemon Studio's pad drum sampler");
+    const CLAP_DESCRIPTION: Option<&'static str> = Some("Candilix Studio's pad drum sampler");
     const CLAP_MANUAL_URL: Option<&'static str> = None;
     const CLAP_SUPPORT_URL: Option<&'static str> = None;
     const CLAP_FEATURES: &'static [ClapFeature] = &[ClapFeature::Instrument, ClapFeature::Drum, ClapFeature::Sampler, ClapFeature::Stereo];

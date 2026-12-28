@@ -545,7 +545,7 @@ mod tests {
     #[test]
     fn titles_of_any_length_shift_the_tail() {
         let mut s = State::new_default();
-        s.title = b"Lemon".to_vec();
+        s.title = b"Candilix".to_vec();
         s.gain = -37;
         s.meter_mode = 4;
         let b = s.to_bytes();

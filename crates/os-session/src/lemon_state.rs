@@ -637,7 +637,7 @@ mod tests {
     #[test]
     fn object_ids_survive_lemon_save_and_reopen() {
         let d = dir("object_ids");
-        let path = d.join("song.lemon");
+        let path = d.join("song.candilix");
         let st = crate::settings_file::SettingsStore::memory();
         let mut s = crate::session::Session::new(crate::projects::default_project(&st), crate::transport::Transport::new(None), st);
         {

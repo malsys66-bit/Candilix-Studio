@@ -33,15 +33,18 @@ impl Design {
 
     pub fn name(self) -> &'static str {
         match self {
-            Design::Citrus => "Citrus",
-            Design::Lemon => "Lemon",
+            Design::Citrus => "Classic",
+            Design::Lemon => "Candilix",
         }
     }
 
     /// A skin by name; `Classic` (Citrus's old name, still in older `design.txt` files) is Citrus.
     pub fn parse(s: &str) -> Option<Design> {
-        if s.trim().eq_ignore_ascii_case("classic") {
+        if s.trim().eq_ignore_ascii_case("citrus") {
             return Some(Design::Citrus);
+        }
+        if s.trim().eq_ignore_ascii_case("lemon") {
+            return Some(Design::Lemon);
         }
         Design::ALL.into_iter().find(|d| d.name().eq_ignore_ascii_case(s.trim()))
     }
@@ -183,19 +186,19 @@ pub fn classic_keys() -> Keys {
 pub mod lemon {
     use crate::Color;
     /// Main colour (pale yellow): "on" controls, selection, the playhead, lit steps.
-    pub const MAIN: Color = Color::rgb(0xffe066);
+    pub const MAIN: Color = Color::rgb(0xff8c24);
     /// Highlight: the bright top of lit controls, hover on lit controls, selected notes.
-    pub const HIGHLIGHT: Color = Color::rgb(0xfff1b8);
+    pub const HIGHLIGHT: Color = Color::rgb(0xffc48c);
     /// Dark: the main surface (toolbar).
-    pub const DARK: Color = Color::rgb(0x3b3b3b);
+    pub const DARK: Color = Color::rgb(0x2e3039);
     /// Dark highlight: raised faces on hover, hairlines, knob tracks.
-    pub const DARK_HIGHLIGHT: Color = Color::rgb(0x666666);
+    pub const DARK_HIGHLIGHT: Color = Color::rgb(0x5d606e);
     /// Coloured dark: glyphs and text on lemon, unlit LEDs, hovered menu rows.
-    pub const COLORED_DARK: Color = Color::rgb(0x473900);
+    pub const COLORED_DARK: Color = Color::rgb(0x331a05);
     /// In-between: a darker lemon for edges of lit controls and meter bodies.
-    pub const DEEP: Color = Color::rgb(0xc9a92c);
+    pub const DEEP: Color = Color::rgb(0xc4640f);
     /// Text on the greys.
-    pub const TEXT: Color = Color::rgb(0xececec);
+    pub const TEXT: Color = Color::rgb(0xecebe8);
 }
 
 /// Lemon: Classic lightness -> Lemon lightness. Classic's toolbar (0.19) lands on DARK (#3b3b3b, 0.231) and the
@@ -221,7 +224,7 @@ fn map_of(d: Design) -> Option<DesignMap> {// This code is a part of L e m o n S
         Design::Citrus => None,
         Design::Lemon => Some(DesignMap {
             ramp: LEMON_RAMP,
-            tint: (48.0, 0.0),
+            tint: (229.0, 0.11),
             accent: lemon::MAIN,
             highlight: lemon::MAIN,
             mute: lemon::MAIN,
@@ -233,7 +236,13 @@ fn map_of(d: Design) -> Option<DesignMap> {// This code is a part of L e m o n S
 
 /// Tokens a design sets outright (the ones the role map can't get right: signal colours, notes, keys, steps).
 fn overrides(d: Design) -> Vec<(&'static str, Color)> {
-    let c = Color::rgb;
+    // Candilix's charcoal: the greys take a touch of blue and sit a little darker
+    let c = |hex: u32| {
+        let grey = hex >> 16 == (hex >> 8 & 0xff) && hex & 0xff == (hex >> 8 & 0xff);
+        let col = Color::rgb(hex);
+        let l = col.hsl().2;
+        if grey && l < 0.75 { Color::from_hsl_pub(229.0, 0.11, if l < 0.36 { l * 0.86 } else { l }, 255) } else { col }
+    };
     use lemon::*;
     match d {
         Design::Citrus => vec![],
@@ -317,9 +326,9 @@ fn overrides(d: Design) -> Vec<(&'static str, Color)> {
             ("rack_inset_border", c(0x262626)),
             ("rack_control_border", c(0x222222)),
             ("step_a", c(0x4d4d4d)),
-            ("step_b", c(0x5a4d1f)),
+            ("step_b", c(0x56402f)),
             ("step_dim_a", c(0x3a3a3a)),
-            ("step_dim_b", c(0x3d3827)),
+            ("step_dim_b", c(0x3a312c)),
             ("step_dim_border", c(0x2e2e2e)),
             ("step_on", MAIN),
             ("add_hover", MAIN),
@@ -335,15 +344,15 @@ fn overrides(d: Design) -> Vec<(&'static str, Color)> {
             ("menu_pop_dim", c(0x7f7f7f)),
             ("menu_pop_head", c(0x2b2b2b)),
             ("menu_pop_head_text", c(0x8c8c8c)),
-            ("clip", c(0x8a7a3a)),
+            ("clip", c(0x9a6233)),
             ("pr_row", c(0x2b2b2b)),
             ("pr_row_black", c(0x242424)),
-            ("pr_row_sel", c(0x2f2c22)),
-            ("pr_row_black_sel", c(0x29261c)),
+            ("pr_row_sel", c(0x332c2a)),
+            ("pr_row_black_sel", c(0x2b2523)),
             ("pr_bar", c(0x141414)),
             ("note_top", MAIN),
-            ("note_bottom", c(0xf2d052)),
-            ("note_rim", c(0x8a7420)),
+            ("note_bottom", c(0xf07c17)),
+            ("note_rim", c(0x8f4a0c)),
             ("note_text", COLORED_DARK),
             ("note_sel_top", c(0xffffff)),
             ("note_sel_bottom", HIGHLIGHT),
@@ -354,12 +363,12 @@ fn overrides(d: Design) -> Vec<(&'static str, Color)> {
             ("key_black", c(0x3b3b3b)),
             ("key_black_left", c(0x262626)),
             ("key_c", c(0xdddddd)),
-            ("key_label", c(0x8a7420)),
+            ("key_label", c(0x8f4a0c)),
             ("key_lit", HIGHLIGHT),
             ("key_lit_left", MAIN),
             ("key_lit_edge", DEEP),
             ("key_black_lit", MAIN),
-            ("key_black_lit_left", c(0xa88f25)),
+            ("key_black_lit_left", c(0xb5611a)),
             ("velocity", MAIN),
             ("velocity_dot", COLORED_DARK),
         ],

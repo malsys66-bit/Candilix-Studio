@@ -490,7 +490,7 @@ mod tests {
         click(&mut app, FHit::Main);
         assert!(app.state.dialogs.is_empty(), "saved");
         let folder = root.join("Project_1");
-        let file = folder.join("Project_1.lemon");
+        let file = folder.join("Project_1.candilix");
         let copy = folder.join(df::SAMPLES_DIR).join("kick.wav");
         assert_eq!(app.state.session.path, Some(file.clone()));
         assert!(file.is_file() && copy.is_file());
@@ -520,7 +520,7 @@ mod tests {
         let dir = scratch("names");
         let root = dir.join("Projects");
         std::fs::create_dir_all(&root).unwrap();
-        std::fs::write(root.join("Taken.lemon"), b"x").unwrap();
+        std::fs::write(root.join("Taken.candilix"), b"x").unwrap();
         let mut app = App::new(None);
         app.open_save_form(None);
         type_text(&mut app, "a/b");
@@ -533,7 +533,7 @@ mod tests {
         type_text(&mut app, "Taken");
         click(&mut app, FHit::Check(0));
         click(&mut app, FHit::Main);
-        assert!(app.top_message().is_some_and(|m| m.1.contains("Taken.lemon already exists")));
+        assert!(app.top_message().is_some_and(|m| m.1.contains("Taken.candilix already exists")));
         app.dialog_click(DHit::Button(0));
         // The Information group: folded, its fields do not take the keys; unfolded, Tab goes through them.
         click(&mut app, FHit::Field(1));
@@ -551,7 +551,7 @@ mod tests {
         type_text(&mut app, "Song");
         app.dialog_key(&Key::Named(NamedKey::Enter), false, false);
         assert!(app.state.dialogs.is_empty());
-        assert_eq!(app.state.session.path, Some(root.join("Song.lemon")), "into the root");
+        assert_eq!(app.state.session.path, Some(root.join("Song.candilix")), "into the root");
         let info = &app.state.session.project.info;
         assert_eq!((info.title.as_deref(), info.author.as_deref(), info.url.as_deref(), info.genre.as_deref()), (Some("My song"), Some("Me"), None, Some("Lo-fi")));
         done(&dir);
@@ -626,7 +626,7 @@ mod tests {
         click(&mut app, FHit::Main);
         assert!(app.state.dialogs.is_empty());
         assert_eq!((app.state.session.project.ppq, app.state.session.project.bar()), (192, (3, 2)));
-        let file = dir.join("Projects").join("Project_1").join("Project_1.lemon");
+        let file = dir.join("Projects").join("Project_1").join("Project_1.candilix");
         assert_eq!(app.state.session.path, Some(file.clone()));
         assert!(!app.unsaved());
         done(&dir);

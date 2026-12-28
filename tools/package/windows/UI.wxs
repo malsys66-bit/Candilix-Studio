@@ -29,7 +29,7 @@
       <?else?>
       <TextStyle Id="Lemon_Dim" FaceName="Segoe UI" Size="9" Red="163" Green="163" Blue="163" />
       <?endif?>
-      <TextStyle Id="Lemon_Lit" FaceName="Segoe UI Semibold" Size="9" Red="255" Green="224" Blue="102" />
+      <TextStyle Id="Lemon_Lit" FaceName="Segoe UI Semibold" Size="9" Red="255" Green="140" Blue="36" />
       <Property Id="DefaultUIFont" Value="Lemon_Default" />
       <Property Id="ErrorDialog" Value="LemonErrorDlg" />
 
@@ -45,27 +45,16 @@
         <Control Id="NightlyLine" Type="Text" X="24" Y="84" Width="322" Height="12" Transparent="yes" NoPrefix="yes"
                  Text="{\Lemon_Lit}A nightly build: the newest changes, and the least tested." HideCondition="WIX_UPGRADE_DETECTED" />
         <Control Id="Intro" Type="Text" X="24" Y="97" Width="322" Height="28" Transparent="yes" NoPrefix="yes"
-                 Text="{\Lemon_Dim}It installs beside Lemon Studio, for you only, with no administrator rights, and updates itself to newer nightlies." HideCondition="WIX_UPGRADE_DETECTED" />
+                 Text="{\Lemon_Dim}It installs beside Candilix Studio, for you only, with no administrator rights, and updates itself to newer nightlies." HideCondition="WIX_UPGRADE_DETECTED" />
         <?else?>
         <Control Id="Intro" Type="Text" X="24" Y="84" Width="322" Height="36" Transparent="yes" NoPrefix="yes"
-                 Text="{\Lemon_Dim}[ProductName] is installed for you only, in your own folders. It doesn't need administrator rights, and it updates itself." HideCondition="WIX_UPGRADE_DETECTED" />
+                 Text="{\Lemon_Dim}[ProductName] is installed for you only, in your own folders. It doesn't need administrator rights. Your Candilix plugins stay as they are, and are found when it starts." HideCondition="WIX_UPGRADE_DETECTED" />
         <?endif?>
         <Control Id="UpdateIntro" Type="Text" X="24" Y="84" Width="322" Height="36" Transparent="yes" NoPrefix="yes" Hidden="yes"
                  Text="{\Lemon_Dim}[ProductName] is installed already. This puts this version in its place, and keeps your shortcuts, settings and choices." ShowCondition="WIX_UPGRADE_DETECTED" />
-        <Control Id="Plugins" Type="CheckBox" X="24" Y="134" Width="10" Height="10" Property="INSTALLPLUGINS" CheckBoxValue="1"
+        <Control Id="Desktop" Type="CheckBox" X="24" Y="134" Width="10" Height="10" Property="DESKTOPSHORTCUT" CheckBoxValue="1"
                  HideCondition="WIX_UPGRADE_DETECTED" />
-        <Control Id="PluginsText" Type="Text" X="38" Y="133" Width="308" Height="12" Transparent="yes" NoPrefix="yes"
-                 Text="{\Lemon_Text}Install the VST3 and CLAP plugins for other DAWs" HideCondition="WIX_UPGRADE_DETECTED" />
-        <Control Id="PluginsNote" Type="Text" X="38" Y="146" Width="308" Height="12" Transparent="yes" NoPrefix="yes"
-                 Text="{\Lemon_Dim}[ProductName] has them built in. These are for using them in other DAWs."
-                 HideCondition="WIX_UPGRADE_DETECTED OR (LEMONFOREIGNPLUGINS AND NOT LEMONPLUGINSVST3)" />
-        <!-- Lemon plugins are there already, and no install of Lemon Studio put them there (Package.wxs). -->
-        <Control Id="ForeignNote" Type="Text" X="38" Y="146" Width="308" Height="28" Transparent="yes" NoPrefix="yes" Hidden="yes"
-                 Text="{\Lemon_Dim}Some are installed already. Ticked, these replace them, and are removed with [ProductName]."
-                 ShowCondition="NOT WIX_UPGRADE_DETECTED AND LEMONFOREIGNPLUGINS AND NOT LEMONPLUGINSVST3" />
-        <Control Id="Desktop" Type="CheckBox" X="24" Y="184" Width="10" Height="10" Property="DESKTOPSHORTCUT" CheckBoxValue="1"
-                 HideCondition="WIX_UPGRADE_DETECTED" />
-        <Control Id="DesktopText" Type="Text" X="38" Y="183" Width="308" Height="12" Transparent="yes" NoPrefix="yes"
+        <Control Id="DesktopText" Type="Text" X="38" Y="133" Width="308" Height="12" Transparent="yes" NoPrefix="yes"
                  Text="{\Lemon_Text}Add a shortcut to the desktop" HideCondition="WIX_UPGRADE_DETECTED" />
         <Control Id="Version" Type="Text" X="24" Y="210" Width="322" Height="12" Transparent="yes" NoPrefix="yes"
                  Text="{\Lemon_Dim}Version [ARPCOMMENTS]" />
@@ -88,7 +77,7 @@
         <Control Id="Title" Type="Text" X="24" Y="56" Width="322" Height="22" Transparent="yes" NoPrefix="yes"
                  Text="{\Lemon_Title}[ProductName] is installed" />
         <Control Id="Intro" Type="Text" X="24" Y="84" Width="322" Height="48" Transparent="yes" NoPrefix="yes"
-                 Text="{\Lemon_Dim}Repair puts back what is missing, keeping the program's newer version if it has updated itself. Uninstall removes the program, its shortcuts and the plugins it installed. Your settings and projects are kept either way." />
+                 Text="{\Lemon_Dim}Repair puts back what is missing, if anything was deleted. Uninstall removes the program and its shortcuts. Your settings and projects are kept either way." />
         <Control Id="Repair" Type="PushButton" X="172" Y="245" Width="56" Height="17" Text="&amp;Repair">
           <Publish Event="ReinstallMode" Value="ecmus" />
           <Publish Event="Reinstall" Value="ALL" />
@@ -126,7 +115,7 @@
         <Control Id="Title" Type="Text" X="24" Y="56" Width="322" Height="22" Transparent="yes" NoPrefix="yes"
                  Text="{\Lemon_Title}[ProductName] is installed" HideCondition="LEMONREMOVING" />
         <Control Id="Intro" Type="Text" X="24" Y="84" Width="322" Height="36" Transparent="yes" NoPrefix="yes"
-                 Text="{\Lemon_Dim}It's in the Start menu. It checks for updates when it starts, and installs them itself." HideCondition="LEMONREMOVING" />
+                 Text="{\Lemon_Dim}It's in the Start menu. This is an early version, so keep copies of your work." HideCondition="LEMONREMOVING" />
         <Control Id="RemovedTitle" Type="Text" X="24" Y="56" Width="322" Height="22" Transparent="yes" NoPrefix="yes" Hidden="yes"
                  Text="{\Lemon_Title}[ProductName] is uninstalled" ShowCondition="LEMONREMOVING" />
         <Control Id="RemovedIntro" Type="Text" X="24" Y="84" Width="322" Height="36" Transparent="yes" NoPrefix="yes" Hidden="yes"

@@ -7175,7 +7175,7 @@ mod tests {
     fn container_member_targets_round_trip() {
         use os_model::target::{decode, member_item, slot_param, Target, MEMBER_DRY, MEMBER_WET};
         let mut p = new_project();
-        for (i, name) in [(2u16, "Lemon Limiter in Container - Bus 1 - Ceiling"), (3, "Bus 1 - Lemon Delay dry")] {
+        for (i, name) in [(2u16, "Studio Limiter in Container - Bus 1 - Ceiling"), (3, "Bus 1 - Studio Delay dry")] {
             p.channels.push(Channel { kind: ChannelKind::Automation, ..sampler(i, name, 0) });
         }
         let (param, dry) = (slot_param(1, 2, member_item(1, 4).unwrap()), slot_param(1, 2, member_item(15, MEMBER_DRY).unwrap()));

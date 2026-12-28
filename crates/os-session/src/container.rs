@@ -40,7 +40,7 @@ use crate::plugins::{fx_key, fx_of, Hosted, Plugins, FX_KEY, MEMBER_KEY};
 
 /// The slot plugin name a container is kept under (Lemon Studio's own; the original's Patcher slots whose patch is a
 /// plain serial chain open as containers, [`open_patchers`]).
-pub const CONTAINER: &str = "Lemon Container";
+pub const CONTAINER: &str = "Studio Container";
 
 /// The state's first bytes and version (1: without the members' ids; 2: without their kinds; 3: without their CPU
 /// switches, names, colours and icons).
@@ -522,7 +522,7 @@ pub fn open_patchers(s: &mut crate::session::Session, effects: &[crate::plugins:
         let place = format!("{}, slot {}", crate::edit::mixer::name(s, t), k + 1);
         let Some(slot) = crate::edit::mixer::track_mut(s, t).and_then(|m| m.slots[usize::from(k)].as_mut()) else { continue };
         let Some(patch) = patcher::parse(&slot.state) else {
-            left.push(format!("{place} (a state Lemon Studio does not read)"));
+            left.push(format!("{place} (a state Candilix Studio does not read)"));
             continue;
         };
         let order = match patch.serial_chain() {
