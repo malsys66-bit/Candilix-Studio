@@ -447,7 +447,7 @@ pub fn discover(dirs: &[SearchDir], native: Vec<PathBuf>) -> Vec<Found> {
             out.push(Found { path: p, format: Format::Native });
         }
     }
-    out.retain(|f| !builtin_file(&f.path));
+    out.retain(|f| !builtin_file(&f.path) && !whole_studio(&f.path));
     out
 }
 
@@ -504,6 +504,12 @@ fn builtin_file(p: &Path) -> bool {
         return true;
     }
     p.file_stem().is_some_and(|s| builtin.iter().chain(&crate::plugins::LINKED_EFFECTS).chain(&old).any(|b| s.eq_ignore_ascii_case(b)))
+}
+
+/// FL Studio's plug-in version of itself: loading it starts all of FL Studio, which can put its own message on screen
+/// and wait for an answer in the middle of a scan. It is left out.
+fn whole_studio(p: &Path) -> bool {
+    p.file_stem().and_then(|s| s.to_str()).is_some_and(|s| s.to_lowercase().starts_with("fl studio vsti"))
 }
 
 /// A file's size and modification time (§4): a bundle's module inside it (VST 3; CLAP and VST 2 on macOS), else the file
@@ -1124,6 +1130,8 @@ mod tests {
         for name in ["Studio Sampler.clap", "Studio Parametric EQ.vst3", "Studio Limiter.clap", "Studio Chorus.vst3", "lemon stereo shaper.clap"] {
             assert!(builtin_file(Path::new(&format!("/Library/Audio/Plug-Ins/{name}"))), "{name}");
         }
+        assert!(whole_studio(Path::new("/x/FL Studio VSTi.dll")) && whole_studio(Path::new("/x/FL Studio VSTi (Multi).dll")));
+        assert!(!whole_studio(Path::new("/x/Fruity Reverb.dll")));
         assert!(!builtin_file(Path::new("/Library/Audio/Plug-Ins/Surge XT.clap")));
     }
 
