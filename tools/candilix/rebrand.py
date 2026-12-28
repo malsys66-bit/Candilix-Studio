@@ -14,7 +14,7 @@ def text(s):
         # Sentences holding both keep the address and still get the name
         parts = re.split(r"((?:https?://)\S+|(?:clap:|vst3:)?org\.lemonstudio\S*|The Lemon Studio contributors|ItsAlphaNeon\S*)", s)
         return "".join(p if i % 2 else text(p) for i, p in enumerate(parts)) if len(parts) > 1 else s
-    if re.fullmatch(r"LemonStudio\w{5}!?", s) and len(s) == 16 or re.fullmatch(r"Lemon\w+\\0?.*", s):
+    if s.startswith("LemonStudio") and len(s) == 16 or re.fullmatch(r"Lemon\w+\\0?.*", s):
         return s  # VST 3 class ids
     s = s.replace("Lemon Studio", "Candilix Studio").replace("LemonStudio", "CandilixStudio").replace("LemonKeys", "CandilixKeys")
     s = re.sub(r"(?<![\w])\.lemon\b(?!\.)", ".candilix", s) if not s.startswith("lemon-") else s
