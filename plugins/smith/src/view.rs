@@ -297,16 +297,16 @@ pub fn paint(c: &mut Canvas, m: &Model, st: &ViewState, hint: &str) -> Vec<Hit> 
 // ---------------------------------------------------------------------------------------------------------------
 // Widgets
 
-/// The lemon mark and "SMITH" in the wordmark's grey condensed caps on the line `cy`: `anchor` 0 starts at `x`, .5
+/// The lemon mark and "ADDITIVE" in the wordmark's grey condensed caps on the line `cy`: `anchor` 0 starts at `x`, .5
 /// centres on it, 1 ends at it.
 fn emblem(ui: &mut Ui, x: f32, cy: f32, anchor: f32, f: Font, s: f32) -> Rect {
-    let wn = lemon::spaced_width(ui.c, f, "SMITH", 3.0);
+    let wn = lemon::spaced_width(ui.c, f, "ADDITIVE", 3.0);
     let (wl, gap) = (2.2 * s, (s * 1.3).round());
     let w = wl + gap + wn;
     let x = (x - w * anchor).round();
     let lh = ui.c.line_height(f);
     lemon::lemon_mark(ui.c, x + wl / 2.0, cy, s, brand::MAIN);
-    lemon::spaced(ui.c, f, x + wl + gap, (cy - lh / 2.0).round(), plug::WORDMARK, "SMITH", 3.0);
+    lemon::spaced(ui.c, f, x + wl + gap, (cy - lh / 2.0).round(), plug::WORDMARK, "ADDITIVE", 3.0);
     Rect::new(x, cy - lh / 2.0, w, lh)
 }
 

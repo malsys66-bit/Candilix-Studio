@@ -248,17 +248,17 @@ fn titled(ui: &mut Ui, r: Rect, title: &str, ink: Color) {
     ui.label(SMALL.bold(), r.cx(), r.y + BAND / 2.0, ink, title);
 }
 
-/// The lemon mark and "PRESS" in the wordmark's grey condensed caps (the citrus line's emblem), from `x` or centred
+/// The lemon mark and "MAXIMISER" in the wordmark's grey condensed caps (the citrus line's emblem), from `x` or centred
 /// on it, on the line `cy`; `s` = the lemon's half length. Returns its rect.
 fn emblem(ui: &mut Ui, x: f32, cy: f32, centred: bool, f: Font, s: f32) -> Rect {
-    let wn = lemon::spaced_width(ui.c, f, "PRESS", 3.0);
+    let wn = lemon::spaced_width(ui.c, f, "MAXIMISER", 3.0);
     // The tilted lemon's width with its nubs, and the space before the name.
     let (wl, gap) = (2.2 * s, (s * 1.3).round());
     let w = wl + gap + wn;
     let x = if centred { (x - w / 2.0).round() } else { x };
     let lh = ui.c.line_height(f);
     lemon::lemon_mark(ui.c, x + wl / 2.0, cy, s, brand::MAIN);
-    lemon::spaced(ui.c, f, x + wl + gap, (cy - lh / 2.0).round(), plug::WORDMARK, "PRESS", 3.0);
+    lemon::spaced(ui.c, f, x + wl + gap, (cy - lh / 2.0).round(), plug::WORDMARK, "MAXIMISER", 3.0);
     Rect::new(x, cy - lh / 2.0, w, lh)
 }
 

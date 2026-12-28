@@ -493,32 +493,29 @@ pub fn spaced_width(c: &mut Canvas, f: Font, s: &str, track: f32) -> f32 {
     s.chars().map(|ch| c.text_width(f, ch.encode_utf8(&mut [0; 4]))).sum::<f32>() + track * n.saturating_sub(1) as f32
 }
 
-/// The small lemon drawn next to plugin wordmarks: a tilted oval with a nub at each end, `s` = half its length.
+/// The small Candilix mark drawn next to plugin wordmarks: a C with sound bars in it, `s` = its radius.
 pub fn lemon_mark(c: &mut Canvas, cx: f32, cy: f32, s: f32, col: Color) {
-    let (sin, cos) = (-0.5f32).sin_cos();
-    let at = |x: f32, y: f32| (cx + x * cos - y * sin, cy + x * sin + y * cos);
-    let oval = |ox: f32, rx: f32, ry: f32| -> Vec<(f32, f32)> {
-        (0..24)
-            .map(|i| {
-                let a = i as f32 / 24.0 * 2.0 * PI;
-                at(ox + rx * a.cos(), ry * a.sin())
-            })
-            .collect()
-    };
-    c.fill_polygon(&oval(0.0, s, s * 0.72), col);
-    c.fill_polygon(&oval(s * 1.02, s * 0.18, s * 0.14), col);
-    c.fill_polygon(&oval(-s * 1.02, s * 0.18, s * 0.14), col);
+    let s = s * 1.12;
+    let at = |deg: f32, r: f32| (cx + r * deg.to_radians().cos(), cy + r * deg.to_radians().sin());
+    let step = |i: i32, back: bool| 40.0 + 280.0 * (if back { 24 - i } else { i }) as f32 / 24.0;
+    let mut ring: Vec<(f32, f32)> = (0..=24).map(|i| at(step(i, false), s)).collect();
+    ring.extend((0..=24).map(|i| at(step(i, true), s * 0.66)));
+    c.fill_polygon(&ring, col);
+    for (x, h) in [(-0.24, 0.22), (0.08, 0.42), (0.40, 0.18)] {
+        let (x, w, h) = (cx + x * s, 0.1 * s, h * s);
+        c.fill_polygon(&[(x - w, cy - h), (x + w, cy - h), (x + w, cy + h), (x - w, cy + h)], col);
+    }
 }
 
-/// A plugin wordmark: the lemon mark and "LEMON" small in lemon above `name` large and grey, right-aligned at
+/// A plugin wordmark: the lemon mark and "STUDIO" small in lemon above `name` large and grey, right-aligned at
 /// `right` (or left-aligned at `right` when `left`). `top` = top of the small line.
 pub fn wordmark(c: &mut Canvas, x: f32, top: f32, left: bool, name: &str, big: Font, small: Font) {
-    let (wn, ws) = (spaced_width(c, big, name, 3.0), spaced_width(c, small, "LEMON", 3.0));
+    let (wn, ws) = (spaced_width(c, big, name, 3.0), spaced_width(c, small, "STUDIO", 3.0));
     let lh_s = c.line_height(small);
     let x0 = if left { x } else { x - wn };
     let sx = if left { x0 + 12.0 } else { (x - ws).max(x0 + 12.0) };
     lemon_mark(c, sx - 8.0, top + lh_s / 2.0, 4.5, brand::MAIN);
-    spaced(c, small, sx, top, brand::MAIN, "LEMON", 3.0);
+    spaced(c, small, sx, top, brand::MAIN, "STUDIO", 3.0);
     spaced(c, big, x0, top + lh_s - 2.0, plug::WORDMARK, name, 3.0);
 }
 

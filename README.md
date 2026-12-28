@@ -1,6 +1,6 @@
 # Candilix Studio
 
-A pattern-based music studio for Windows by DJ Candilix: step sequencer, piano roll, arranger, mixer, 26 instruments and
+A pattern-based music studio for Windows by DJ Candilix: step sequencer, piano roll, arranger, mixer, 28 instruments and
 effects, and hosting for VST3, VST2 and CLAP plug-ins. Part of the Candilix suite. *Genres Bow to No One.*
 
 It is a modified version of [Lemon Studio](https://github.com/ItsAlphaNeon/Lemon-Studio), Copyright (C) 2026 ItsAlphaNeon

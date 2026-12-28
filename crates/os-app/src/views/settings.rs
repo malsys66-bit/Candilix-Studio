@@ -317,7 +317,7 @@ fn update_lines() -> Vec<Row> {
     let how = match (crate::version::CHANNEL, crate::update::enabled()) {
         (Some("nightly"), true) => "A nightly build of main. It updates itself from the nightly releases.".to_string(),
         (Some(_), true) => format!("It updates itself from the {} releases.", crate::version::releases()),
-        _ => "Built from its source code: it doesn't update itself (git pull, then build it again).".to_string(),
+        _ => "It doesn't update itself. What's new in the HELP menu has the newest version.".to_string(),
     };
     vec![txt(&how), Row::Buttons(vec![(CHECK_UPDATES, 130.0)])]
 }
