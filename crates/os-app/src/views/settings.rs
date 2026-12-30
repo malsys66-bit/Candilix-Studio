@@ -314,12 +314,8 @@ pub const SOURCE_CODE: &str = "Source code";
 
 /// About: which build this is and how it is kept up to date (`crate::update`).
 fn update_lines() -> Vec<Row> {
-    let how = match (crate::version::CHANNEL, crate::update::enabled()) {
-        (Some("nightly"), true) => "A nightly build of main. It updates itself from the nightly releases.".to_string(),
-        (Some(_), true) => format!("It updates itself from the {} releases.", crate::version::releases()),
-        _ => "It doesn't update itself. What's new in the HELP menu has the newest version.".to_string(),
-    };
-    vec![txt(&how), Row::Buttons(vec![(CHECK_UPDATES, 130.0)])]
+    let how = "It tells you when there is a newer version on candilix.co.uk. It never installs anything by itself.";
+    vec![txt(how), Row::Buttons(vec![(CHECK_UPDATES, 130.0)])]
 }
 
 /// MIDI: lists the devices again (`App::midi_refresh`); Update MIDI scripts stays greyed with its reason.
@@ -791,11 +787,9 @@ pub fn page(tab: usize, s: &State) -> Vec<Group> {
             ]),
             gf("System", false, vec![Check(ASSOCIATE_CHECK, s.settings.assoc)]),
             // FL's "Updates and privacy" without Send usage data and its More information button: Lemon Studio collects
-            // nothing. The checks are `prefs::AUTO_CHECK_UPDATES` and `AUTO_DOWNLOAD_UPDATES` (`crate::update`; a
-            // build from source does not update itself) (spec: ui/settings.md "General").
+            // nothing. The check is `prefs::AUTO_CHECK_UPDATES` (`crate::update`) (spec: ui/settings.md "General").
             gf("Updates", false, vec![
                 Check("Automatically check for updates", true),
-                Check("Automatically download program updates", true),
             ]),
             gf("Miscellaneous", false, vec![
                 Check("Name channels after their sample or plugin", true),

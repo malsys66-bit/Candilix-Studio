@@ -10,7 +10,8 @@ Get-ChildItem (Split-Path $exe) | ForEach-Object { Write-Output "Installed: $($_
 Write-Output "Start menu: $(Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Candilix Studio.lnk")  Desktop: $(Test-Path "$([Environment]::GetFolderPath('Desktop'))\Candilix Studio.lnk")"
 (Get-Item $exe).VersionInfo | Format-List ProductName, FileDescription, CompanyName, ProductVersion | Out-String | Write-Output
 
-$p = Start-Process $exe -PassThru
+$said = "$env:RUNNER_TEMP\said.txt"
+$p = Start-Process $exe -PassThru -RedirectStandardError $said
 function Shot($name) {
     $area = [Windows.Forms.Screen]::PrimaryScreen.Bounds
     $b = New-Object Drawing.Bitmap $area.Width, $area.Height
@@ -24,6 +25,10 @@ for ($i = 0; $i -lt 30 -and -not $p.HasExited; $i++) { Start-Sleep 1; $p.Refresh
 Start-Sleep 12; $p.Refresh(); Write-Output "Window: $($p.MainWindowTitle)"; Shot "2"
 if ($p.HasExited) { throw "It closed by itself, code $($p.ExitCode)" }
 [void]$p.CloseMainWindow(); if (-not $p.WaitForExit(15000)) { Write-Output "Still open, stopping it"; Stop-Process $p -Force }
+# The real list of versions, read from the internet
+$update = @(Get-Content $said | Select-String "is the newest version|is available")
+if ($update.Count -eq 0) { Get-Content $said; throw "The list of versions was not read" }
+Write-Output "Update check: $($update[0].Line)"
 if (Test-Path tools/candilix/demo) {
   Get-ChildItem tools/candilix/demo/*.candilix | ForEach-Object {
     $wav = "$env:RUNNER_TEMP\$($_.BaseName).wav"

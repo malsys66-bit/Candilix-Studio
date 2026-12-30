@@ -11,7 +11,7 @@ pub const WEBSITE_URL: &str = "https://candilix.co.uk/";
 pub const HELP_INDEX_URL: &str = "https://getlemonstudio.app/wiki/";
 pub const SHORTCUTS_URL: &str = "https://getlemonstudio.app/wiki/reference/keyboard-shortcuts/";
 pub const TROUBLESHOOTING_URL: &str = "https://getlemonstudio.app/wiki/reference/troubleshooting/";
-pub const WHATS_NEW_URL: &str = "https://github.com/malsys66-bit/Candilix-Studio/actions";
+pub const WHATS_NEW_URL: &str = "https://candilix.co.uk/studio";
 pub const REPORT_BUG_URL: &str = "https://github.com/malsys66-bit/Candilix-Studio/issues";
 pub const SOURCE_CODE_URL: &str = "https://github.com/malsys66-bit/Candilix-Studio";
 

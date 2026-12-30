@@ -1501,7 +1501,7 @@ pub struct App {
     pub warp: Option<(f32, f32)>,
     /// TOOLS > Retro audio capture: the last minutes the device played (spec: ui/audio-logger.md).
     pub audio_log: crate::audio_log::Log,
-    /// Checking for, downloading and installing a newer build (`crate::update`).
+    /// Checking for a newer version (`crate::update`).
     pub updates: crate::update::Updates,
     /// Wheel movement in an open menu short of a whole notch (trackpads).
     menu_notch: f32,
@@ -2171,9 +2171,6 @@ impl App {
     fn held_back(&mut self, n: crate::dialog::Next) {
         if n == crate::dialog::Next::Quit {
             self.quit_answer = Some(false);
-        }
-        if matches!(n, crate::dialog::Next::Quit | crate::dialog::Next::Close) {
-            self.update_put_off();
         }
     }
 

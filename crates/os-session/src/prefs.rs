@@ -254,14 +254,8 @@ pub const SHOW_SPLASH: Check = Check { key: "show_startup_splash", label: "Show 
 /// gets one, this check silences it. Spec: ui/settings-choices.md "Miscellaneous: naming, detached plugins and startup".
 pub const SILENT_STARTUP: Check = Check { key: "silent_startup", label: "Silent startup", default: false };
 
-/// General ▸ Updates: at start, a release build checks its channel (nightly or stable) for a newer build
-/// (`crate::update`). A build from source never checks.
+/// General ▸ Updates: at start, at most once a day, looks for a newer version (`crate::update`).
 pub const AUTO_CHECK_UPDATES: Check = Check { key: "auto_check_updates", label: "Automatically check for updates", default: true };
-
-/// General ▸ Updates: a newer build found is downloaded right away, so Install and restart has nothing to wait
-/// for; off, it is downloaded once Install is chosen.
-pub const AUTO_DOWNLOAD_UPDATES: Check =
-    Check { key: "auto_download_updates", label: "Automatically download program updates", default: true };
 
 /// General ▸ Input: off, a left or a right click on a step of the step sequencer toggles it; on, the left button only
 /// sets steps and the right one only clears them. A drag sets (left) or clears (right) the steps it crosses either way
@@ -601,7 +595,6 @@ pub const CHECKS: &[&Check] = &[
     &SHOW_SPLASH,
     &SILENT_STARTUP,
     &AUTO_CHECK_UPDATES,
-    &AUTO_DOWNLOAD_UPDATES,
     &BOTH_MOUSE_BUTTONS,
     &CLICK_AND_HOLD,
     &UNDO_KNOB_TWEAKS,

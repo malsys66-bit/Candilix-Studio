@@ -219,9 +219,9 @@ mod tests {
         // The update checks above it are real settings (`crate::update`), not greyed out.
         app.state.settings.folded.retain(|g| *g != "Updates");
         app.paint(&mut c, None);
-        let download = AUTO_DOWNLOAD_UPDATES.label;
-        assert!(app.hits.iter().any(|h| h.action == Action::Settings(SAct::Check(download))));
-        assert!(!app.hits.iter().any(|h| h.action == Action::Placeholder(download)));
+        let auto = AUTO_CHECK_UPDATES.label;
+        assert!(app.hits.iter().any(|h| h.action == Action::Settings(SAct::Check(auto))));
+        assert!(!app.hits.iter().any(|h| h.action == Action::Placeholder(auto)));
         // Nothing about usage data.
         assert!(!app.hits.iter().any(|h| matches!(h.action, Action::Placeholder(l) if l.contains("usage"))));
     }

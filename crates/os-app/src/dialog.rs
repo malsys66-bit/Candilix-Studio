@@ -147,7 +147,7 @@ pub enum Then {
     MidiExportConfirm,
     /// Marker settings: Accept (Ok) prepares with this count and spacing.
     PerfMarkers(u8, u8),
-    /// The update offered (`crate::update`): Install (Yes), Skip this version (No) or Later (Cancel).
+    /// The newer version offered (`crate::update`): Download (Yes), Skip this version (No) or Later (Cancel).
     Update(crate::update::Found),
     /// Merge automation clips' links question for these clips (`crate::playlist_merge::links_chosen`): Keep the first
     /// clip's links (Yes), Merge all links (No), Delete all links (Ok) or Cancel.

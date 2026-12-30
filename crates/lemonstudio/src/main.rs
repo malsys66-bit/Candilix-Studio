@@ -741,8 +741,6 @@ impl ApplicationHandler for Shell {
     /// (`macos::answer_quit`) ends the process from AppKit, after this: the plugin windows close and the instances go as
     /// they do when `run_app` returns.
     fn exiting(&mut self, _el: &ActiveEventLoop) {
-        // An update to install: the updater waits for this process to end (`update`).
-        self.app.updates.on_exit();
         if let Some(window) = self.window.clone() {
             self.follow_frame(&window);
         }
