@@ -17802,12 +17802,16 @@ mod tests {
         let mut b = Canvas::new(1920, 1080, 1.0).unwrap();
         let mut app = App::new(None);
         frame(&mut app, &mut a, None);
-        // Clicking the playlist next to the rack puts the rack behind it; F6 brings it back.
+        // Candilix: clicking the maximized playlist next to the rack leaves the rack over it; F6 closes it and brings
+        // it back.
         let rack = views::rack::rect(&app.state);
         click(&mut app, &mut a, Rect::new(rack.right() + 50.0, rack.y + 100.0, 2.0, 2.0));
-        assert_eq!(app.state.z.last(), Some(&Win::Playlist));
+        assert_eq!(app.state.front(), Some(Win::Playlist));
         let over = (rack.right() - 60.0, rack.y + 100.0); // inside both windows
-        assert_eq!(app.top_hit(over.0, over.1).and_then(|h| h.win), Some(Win::Playlist), "the playlist covers the rack there");
+        assert_eq!(app.top_hit(over.0, over.1).and_then(|h| h.win), Some(Win::ChannelRack), "the rack stays over the playlist");
+        app.act(Action::ToggleWin(Win::ChannelRack));
+        frame(&mut app, &mut a, None);
+        assert!(!app.state.shown(Win::ChannelRack));
         app.act(Action::ToggleWin(Win::ChannelRack));
         frame(&mut app, &mut a, None);
         assert_eq!(app.state.z.last(), Some(&Win::ChannelRack));
