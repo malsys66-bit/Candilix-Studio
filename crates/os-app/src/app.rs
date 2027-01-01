@@ -12269,6 +12269,12 @@ mod tests {
         assert_eq!(pl::shown_tracks(&app.state), 9);
         pl::place(&mut app.state, 8, 0);
         assert_eq!(pl::shown_tracks(&app.state), 13, "using the last one shows more");
+        if let Some(out) = std::env::var_os("CANDILIX_SHOT") {
+            let r = hit_rect(&app, &Action::PlPickGroup(4));
+            app.mouse_move(r.right() - 8.0, r.cy());
+            frame(&mut app, &mut c, None);
+            c.pixmap.save_png(std::path::Path::new(&out)).unwrap();
+        }
         // Far under the last track the mouse is on the last one.
         let g = pl::PGeom::new(&app.state, app.pl_grid.unwrap());
         assert_eq!(g.track_at(5000.0), 12);
@@ -17014,6 +17020,8 @@ mod tests {
         }
         // Without the grid's highlights (Alt+B) the scale still snaps.
         app.state.piano.highlights = false;
+        app.state.hide(Win::ChannelRack); // it stays over the piano roll, there
+        frame(&mut app, &mut c, None);
         let y = row(true);
         app.mouse_move(1100.0, y);
         app.mouse_down();
