@@ -240,7 +240,7 @@ impl PlTool {
             PlTool::Slip => "Slip (S) - drag moves a clip's content inside it",
             PlTool::Slice => "Slice (C) - drag a line to cut clips",
             PlTool::Select => "Select (E) - drag a box to select (Ctrl adds, Shift toggles), right-click clears",
-            PlTool::Zoom => "Magnifier (Z) - click zooms in, right-click zooms out, so does the wheel; drag a box to zoom to it",
+            PlTool::Zoom => "Magnifier (Z) - click here or on the song to zoom in, right-click to zoom out, or use the wheel",
             PlTool::Playback => "Playback (Y) - hold to play from the mouse",
         }
     }
@@ -439,6 +439,8 @@ pub enum Cmd {
     MoveContent(usize, bool),
     /// A marker's action: its kind (`TimeMarker::PLAIN` …); Time signature asks for the signature first.
     MarkerAction(usize, u8),
+    /// Open instrument: the window of the instrument that plays this pattern.
+    OpenInstrument(u16),
     ClipMute(usize),
     ClipDelete(usize),
     /// Edit ▸ Pitch selected audio clips one semitone down / up (7 / 8), Reverse selected audio clips (9) (spec:
@@ -1012,6 +1014,19 @@ pub fn pick_base(name: &str) -> Option<&str> {
     let base = name.trim_end_matches(|c: char| c.is_ascii_digit());
     let cut = base.trim_end_matches([' ', '#', '-', '_', '.']);
     (base.len() < name.len() && !cut.is_empty() && !cut.eq_ignore_ascii_case("pattern")).then_some(cut)
+}
+
+/// The first entries of a right-click on a pattern or its clip (Candilix): the instrument that plays it, its window, and
+/// Replace with the list of instruments.
+pub fn instrument_items(s: &State, n: u16) -> Vec<PItem> {
+    let Some(row) = pattern_row(s, n) else { return Vec::new() };
+    let name = s.session.project.channels[row].name.clone().unwrap_or_else(|| format!("Instrument {}", row + 1));
+    vec![
+        PItem::head(name),
+        PItem::new("Open instrument", Cmd::OpenInstrument(n)),
+        PItem::sub("Replace", crate::plugin_menu::items(s, crate::plugin_menu::Target::Replace(row), true)),
+        PItem::sep(),
+    ]
 }
 
 /// The rack row of the instrument that plays pattern `n`: the one with the most notes in it.
@@ -2866,7 +2881,11 @@ pub fn press_grid(app: &mut App, grid: Rect, right: bool) {
         // The title strip's icon opens the clip menu (§10).
         let r = g.clip_rect(&c);
         if !right && x < r.x + 14.0 && y < r.y + TITLE_H && r.w > 20.0 {
-            s.playlist.popup = Some(clip_menu(&s.session, ci, r.x, r.y + TITLE_H));
+            let mut menu = clip_menu(&s.session, ci, r.x, r.y + TITLE_H);
+            if let ClipSource::Pattern(n) = c.source {
+                menu.items.splice(0..0, instrument_items(s, n));
+            }
+            s.playlist.popup = Some(menu);
             return;
         }
     }
@@ -3528,6 +3547,31 @@ fn zoom_to(app: &mut App, grid: Rect, x0: f32, y0: f32) {
         s.playlist_scroll.0 = t0 / bar * s.playlist_bar_w;
         s.playlist_scroll.1 = (s.playlist_scroll.1 + y0.min(y1) - grid.y).max(0.0);
     }
+}
+
+/// The - and + buttons and a press on the magnifier itself: zooms 2x in (`by` > 0) or out around the middle of the view
+/// (with the view following the song, its playing position stays in view: `App::auto_scroll`).
+pub fn zoom_step(app: &mut App, by: i8) {
+    let Some(grid) = app.pl_grid() else { return };
+    let s = &mut app.state;
+    let g = PGeom::new(s, grid);
+    let bar = (g.ppq * 4) as f32;
+    let x = grid.cx();
+    let t = g.tick_at(x);
+    let was = s.playlist_bar_w;
+    s.playlist.zoom_back = Some((was, s.playlist_scroll.0, s.playlist_scroll.1));
+    s.playlist_bar_w = (was * if by > 0 { 2.0 } else { 0.5 }).clamp(4.0, 600.0);
+    s.playlist_scroll.0 = (t / bar * s.playlist_bar_w - (x - grid.x)).max(0.0);
+    s.message = Some(
+        match (by > 0, s.playlist_bar_w == was) {
+            (true, true) => "Zoomed in all the way",
+            (false, true) => "Zoomed out all the way",
+            (true, false) => "Zoomed in",
+            (false, false) => "Zoomed out",
+        }
+        .into(),
+    );
+    app.invalidate();
 }
 
 /// Zoom tool right-click (Candilix): zooms out 2x around the mouse at `x`, as the left button's click zooms in.
@@ -4499,6 +4543,10 @@ pub fn run(app: &mut App, cmd: Cmd) -> Option<String> {
         Cmd::RenameMarker(i) => {
             let at = grid.zip(markers(&s.session).get(i)).map_or((600.0, 200.0), |(g, m)| (PGeom::new(s, g).x_of(m.position as f32), g.y - MARKER_H));
             start_edit(s, EditTarget::MarkerName(i), at);
+            None
+        }
+        Cmd::OpenInstrument(n) => {
+            app.open_instrument(n);
             None
         }
         Cmd::ClipMute(i) => {

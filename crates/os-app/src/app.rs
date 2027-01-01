@@ -344,6 +344,8 @@ pub enum Action {
     PlPickInstrument(u16),
     /// The "+" over the track names: one more empty track.
     PlAddTrack,
+    /// The arranger's - and + buttons: zooms out (-1) or in (1).
+    PlZoom(i8),
     /// The tempo box's arrows: BPM up (1) or down (-1).
     TempoStep(i8),
     /// Picker list background / footer "+".
@@ -6529,6 +6531,10 @@ impl App {
             return;
         }
         // The value box is modal: only its own parts take clicks (spec: ui/type-in-value.md §1).
+        // Candilix: the tempo's box is not: a click anywhere else takes the number typed and goes on to what it is over.
+        if crate::typein_ui::tempo_open(&self.state) && !matches!(action, Some(Action::TypeIn(_))) {
+            crate::playlist::commit_edit(&mut self.state);
+        }
         if crate::typein_ui::is_open(&self.state) {
             if let Some(a @ Action::TypeIn(_)) = action {
                 if self.acts_on_release(&a) {
@@ -6543,10 +6549,30 @@ impl App {
         // accepts an open text box.
         if self.state.playlist.popup.is_some() && !matches!(action, Some(Action::PlPopup(_) | Action::PlPopupSub(_) | Action::Scrollbar(Scroll::Popup | Scroll::PopupSub))) {
             self.state.playlist.popup = None;
+            // Candilix: a click on a toolbar button or an arranger tool closes the menu and works the button too.
+            let button = matches!(
+                action,
+                Some(
+                    Action::ToggleWin(_)
+                        | Action::PickerOpen
+                        | Action::Typing
+                        | Action::AutoScroll
+                        | Action::StepEdit
+                        | Action::EnableGroups
+                        | Action::Multilink
+                        | Action::PlTool(_)
+                        | Action::PlZoom(_)
+                        | Action::Play
+                        | Action::Stop
+                        | Action::Tempo
+                        | Action::TempoStep(_)
+                )
+            ) && self.state.menu_open.is_none();
             // A dropdown's submenu: the click goes on to the dropdown (below), but one on the submenu's own ▸ entry only
             // closes it.
             match self.state.menu_sub.take() {
                 Some(i) if self.state.menu_open.is_some() && !matches!(action, Some(Action::MenuSub(_, j)) if j == i) => {}
+                _ if button => {}
                 _ => return,
             }
         }
@@ -6826,6 +6852,10 @@ impl App {
         // The popups and boxes this press opens go on the surface it was made on (a detached window's, `on_surface`).
         self.state.overlay_on = self.state.surface;
         self.close_song_info();
+        if crate::typein_ui::tempo_open(&self.state) {
+            crate::playlist::commit_edit(&mut self.state);
+            self.invalidate();
+        }
         if crate::typein_ui::is_open(&self.state) || crate::remote_ui::is_open(&self.state) || self.modal_open() {
             return;
         }
@@ -6869,6 +6899,10 @@ impl App {
         // The popups and boxes this press opens go on the surface it was made on (a detached window's, `on_surface`).
         self.state.overlay_on = self.state.surface;
         self.close_song_info();
+        if crate::typein_ui::tempo_open(&self.state) {
+            crate::playlist::commit_edit(&mut self.state);
+            self.invalidate();
+        }
         if crate::typein_ui::is_open(&self.state) || crate::remote_ui::is_open(&self.state) || self.modal_open() {
             return;
         }
@@ -6999,6 +7033,14 @@ impl App {
                 return self.invalidate();
             }
         }
+        // The magnifier itself zooms out with the right button (Candilix).
+        if action == Some(Action::PianoTool(Tool::Zoom)) {
+            self.state.piano.tool = Tool::Zoom;
+            if let Some(g) = self.piano_grid {
+                self.zoom_by(g.cx(), -1);
+            }
+            return self.invalidate();
+        }
         // The tempo display (spec: ui/tempo-menu.md).
         if matches!(action, Some(Action::Tempo | Action::TempoStep(_))) {
             let auto = self.automation_target(&Action::Tempo);
@@ -7076,7 +7118,7 @@ impl App {
             }
             match self.state.piano.tool {
                 Tool::Select => self.piano_click(&a),
-                Tool::Zoom => self.zoom_out(),
+                Tool::Zoom => self.zoom_by(x, -1),
                 _ => {
                     piano::snapshot_as(&mut self.state.session, "Piano roll delete note");
                     self.drag = Some(Drag::NoteErase);
@@ -7497,14 +7539,13 @@ impl App {
     }
 
     /// Zoom tool right-click (Candilix): zooms out 2x around the mouse, as the left button's click zooms in.
-    fn zoom_out(&mut self) {
+    fn zoom_by(&mut self, x: f32, by: i8) {
         let Some(g) = self.piano_geom() else { return };
-        let x = self.mouse.0;
         let ppq = f32::from(self.state.session.project.ppq.max(4));
         let p = &mut self.state.piano;
         p.zoom_back = Some((p.px_per_beat, p.scroll_x, p.scroll_y));
         let tick = g.tick_at(x);
-        p.px_per_beat = (p.px_per_beat / 2.0).max(6.0);
+        p.px_per_beat = (p.px_per_beat * if by > 0 { 2.0 } else { 0.5 }).clamp(6.0, 1600.0);
         p.scroll_x = (tick - (x - g.grid.x) * ppq / p.px_per_beat).max(0.0);
         piano::clamp_scroll(&mut self.state, g.grid.h);
         self.invalidate();
@@ -8418,6 +8459,29 @@ impl App {
     }
 
     /// Play one note of channel `channel` (Note::channel) once (also while playing or paused).
+    /// Candilix: a mode button was pressed: a box under it says whether the mode is on and what it is for, since nothing
+    /// else on the screen changes. (Not in tests: they press these buttons one after the other.)
+    fn explain_mode(&mut self, a: &Action, on: bool) {
+        use crate::playlist::{Cmd, PItem, Popup};
+        let (name, lines): (&str, &[&str]) = match a {
+            Action::Typing => ("Computer keyboard as piano", &["Play the selected instrument with your computer's keys:", "Z to M is the low octave, Q to U the high one."]),
+            Action::AutoScroll => ("Follow the song", &["The view moves along with the song while it plays."]),
+            Action::StepEdit => ("Step recording", &["In the piano roll, each note you play on a keyboard", "is written and the cursor steps on."]),
+            Action::EnableGroups => ("Keep groups together", &["Blocks you grouped with Shift+G are selected and", "moved as one."]),
+            Action::Multilink => ("Link to a MIDI controller", &["Move a knob on the screen, then one on your MIDI", "controller: they are linked. Press again when done."]),
+            _ => return,
+        };
+        if cfg!(test) {
+            return;
+        }
+        let (x, y) = self.mouse;
+        let at = self.top_hit(x, y).map_or((x, y), |h| (h.rect.x, h.rect.bottom() + 2.0));
+        let mut items = vec![PItem::head(format!("{name}: {}", if on { "ON" } else { "OFF" }))];
+        items.extend(lines.iter().map(|l| PItem::new(*l, Cmd::Nothing).off()));
+        self.state.playlist.popup = Some(Popup { x: at.0, y: at.1, items, sub: None, scroll: [0; 2] });
+        self.invalidate();
+    }
+
     /// Typing keyboard switch (toolbar, Options menu, Ctrl+T); turning it off releases held notes.
     pub fn toggle_typing(&mut self) {
         let s = &mut self.state;
@@ -8845,6 +8909,30 @@ impl App {
         }
     }
 
+    /// A right click on pattern `n` in the picker: its instrument, then the PATTERNS commands.
+    fn pattern_menu(&self, n: u16, x: f32, y: f32) -> crate::playlist::Popup {
+        let mut menu = views::menus::pattern_popup(x, y);
+        menu.items.splice(0..0, crate::playlist::instrument_items(&self.state, n));
+        menu
+    }
+
+    /// Opens the window of the instrument that plays pattern `n`.
+    pub fn open_instrument(&mut self, n: u16) {
+        match crate::playlist::pattern_row(&self.state, n) {
+            Some(row) => {
+                self.state.rack.select_only(row);
+                self.focus_channel(row);
+                if self.state.session.hosted_rows.contains(&row) {
+                    self.state.session.pending_open = Some(row);
+                } else {
+                    self.open_channel_window(row);
+                }
+            }
+            None => self.state.message = Some("This pattern has no notes yet, so no instrument plays it".into()),
+        }
+        self.invalidate();
+    }
+
     /// Playlist actions (spec: ui/playlist.md). `right` = the right button.
     fn playlist_act(&mut self, a: &Action, right: bool) -> bool {
         use crate::playlist as pl;
@@ -8879,6 +8967,13 @@ impl App {
                 pl::toggle_collapse(&mut self.state.session, t);
                 self.invalidate();
             }
+            Action::PlZoom(by) if !right => pl::zoom_step(self, by),
+            Action::PlTool(pl::PlTool::Zoom) => {
+                // Candilix: the magnifier itself zooms at once, in with the left button and out with the right one.
+                self.state.playlist.tool = pl::PlTool::Zoom;
+                self.state.playlist.overlay = None;
+                pl::zoom_step(self, if right { -1 } else { 1 });
+            }
             Action::PlTool(t) if !right => {
                 self.state.playlist.tool = t;
                 self.state.playlist.overlay = None;
@@ -8900,23 +8995,18 @@ impl App {
                 self.state.playlist.popup = Some(pl::arrangement_menu(&self.state, r.x, r.bottom() + 2.0));
             }
             Action::PlPickTab(k) => self.state.playlist.picker = k,
+            Action::PlPickGroup(n) if right => {
+                let (x, y) = self.mouse;
+                let items = pl::instrument_items(&self.state, n);
+                if !items.is_empty() {
+                    self.state.playlist.popup = Some(pl::Popup { x, y, items, sub: None, scroll: [0; 2] });
+                }
+            }
             Action::PlPickGroup(n) => {
                 pl::toggle_pick_group(&mut self.state, n);
                 self.invalidate();
             }
-            Action::PlPickInstrument(n) => match pl::pattern_row(&self.state, n) {
-                Some(row) => {
-                    self.state.rack.select_only(row);
-                    self.focus_channel(row);
-                    if self.state.session.hosted_rows.contains(&row) {
-                        self.state.session.pending_open = Some(row);
-                    } else {
-                        self.open_channel_window(row);
-                    }
-                    self.invalidate();
-                }
-                None => self.state.message = Some("This pattern has no notes yet, so no instrument plays it".into()),
-            },
+            Action::PlPickInstrument(n) => self.open_instrument(n),
             Action::PlAddTrack => {
                 self.state.playlist.spare_tracks = self.state.playlist.spare_tracks.saturating_add(1);
                 self.invalidate();
@@ -8927,7 +9017,10 @@ impl App {
                     let (x, y) = self.mouse;
                     match src {
                         // Right-click on a pattern: the PATTERNS commands for it (spec: ui/pattern-menu.md §3).
-                        os_model::ClipSource::Pattern(_) => self.state.playlist.popup = Some(views::menus::pattern_popup(x, y)),
+                        os_model::ClipSource::Pattern(_) => {
+                            let n = self.state.pattern();
+                            self.state.playlist.popup = Some(self.pattern_menu(n, x, y));
+                        }
                         // On an audio or automation clip: its channel's menu, the channel selected in the rack (spec:
                         // ui/playlist.md §10a).
                         os_model::ClipSource::Channel(ch) => {
@@ -9037,21 +9130,45 @@ impl App {
         match a {
             Action::PianoGrid | Action::PianoNote(_) | Action::PianoVelocity | Action::PianoKeys | Action::PianoRuler | Action::PianoSplitter | Action::Scrollbar(_) | Action::ScrollStep(..) => {}
             Action::PianoTool(t) => {
+                if t == Tool::Zoom
+                    && let Some(g) = self.piano_grid
+                {
+                    self.zoom_by(g.cx(), 1);
+                }
+                let s = &mut self.state;
                 s.piano.tool = t;
                 s.piano.overlay = None;
             }
             // EDIT > Undo, also the toolbar's Undo button (spec: ui/toolbar-buttons.md §2).
             Action::PianoUndo | Action::Util(Util::Undo) => s.message = crate::history_ui::ctrl_z(s),
-            Action::Typing => self.toggle_typing(),
+            Action::Typing => {
+                self.toggle_typing();
+                let on = self.state.toggles.contains(&"typing");
+                self.explain_mode(&a, on);
+            }
             Action::Metronome => self.toggle_metronome(),
             Action::Record => self.toggle_record(),
             Action::RecOpt(o) => self.toggle_record_option(o),
             Action::OneClick => self.one_click_button(),
-            Action::AutoScroll => self.toggle_autoscroll(),
-            Action::EnableGroups => self.toggle_groups(),
-            Action::Multilink => self.toggle_multilink(),
+            Action::AutoScroll => {
+                self.toggle_autoscroll();
+                self.explain_mode(&a, crate::autoscroll::on());
+            }
+            Action::EnableGroups => {
+                self.toggle_groups();
+                self.explain_mode(&a, crate::enable_groups::on());
+            }
+            Action::Multilink => {
+                self.toggle_multilink();
+                let on = self.state.multilink.on;
+                self.explain_mode(&a, on);
+            }
             Action::Remote(r) => self.link_box_act(r),
-            Action::StepEdit => self.toggle_step_edit(),
+            Action::StepEdit => {
+                self.toggle_step_edit();
+                let on = crate::step_edit::on(&crate::settings_file::store());
+                self.explain_mode(&a, on);
+            }
             // spec: ui/main-window.md §13: a double click opens the Plugin performance monitor; one click does nothing.
             Action::CpuPanel => {
                 let now = crate::anim::now();
@@ -9191,12 +9308,20 @@ impl App {
             Action::ToggleWin(Win::Tapper) => self.toggle_tapper(),
             Action::ToggleWin(Win::Touch) => self.toggle_touch(),
             Action::ToggleWin(w) => {
-                if s.shown(w) && s.in_front(w) {
+                if w == Win::Playlist && s.is_max(w) && s.in_front(w) && !s.z.iter().any(|&o| o != w && !matches!(o, Win::Hosted(_))) && !cfg!(test) {
+                    // Candilix: with nothing behind it, closing the arranger left an empty screen.
+                    s.message = Some("The arranger is already open".into());
+                } else if s.shown(w) && s.in_front(w) {
                     s.hide(w);
                 } else {
                     s.raise(w);
                 }
+                // Candilix: on an instrument without notes in the pattern, the roll opens on the one that has them.
                 if w == Win::PianoRoll && s.shown(Win::PianoRoll) {
+                    let empty = s.session.project.channels.get(s.selected_channel).is_none_or(|c| !piano::notes(&s.session).iter().any(|n| n.channel == c.index));
+                    if let Some(row) = crate::playlist::pattern_row(s, s.pattern()).filter(|_| empty) {
+                        crate::piano_tools::target(s, row);
+                    }
                     piano::center_keys(s, self.piano_grid.map_or(700.0, |g| g.h));
                 }
             }
@@ -9505,6 +9630,7 @@ impl App {
             | Action::PlPickTab(_)
             | Action::PlPick(_)
             | Action::PlPickGroup(_)
+            | Action::PlZoom(_)
             | Action::PlPickInstrument(_)
             | Action::PlAddTrack
             | Action::PlPopup(_)
@@ -12151,6 +12277,13 @@ mod tests {
         app.mouse_down();
         app.mouse_up();
         assert!(app.state.playlist.edit.is_some(), "a click types the tempo");
+        // A click elsewhere takes the number and works what it is on: no button is dead while the box is open.
+        app.state.playlist.edit.as_mut().unwrap().text = "128".into();
+        frame(&mut app, &mut a, None);
+        let mixer = hit_rect(&app, &Action::ToggleWin(Win::Mixer));
+        click(&mut app, &mut a, mixer);
+        assert!(app.state.playlist.edit.is_none() && app.state.shown(Win::Mixer));
+        assert_eq!(app.state.tempo(), 128.0);
         assert!(!app.cursor_locked());
     }
 
@@ -12194,6 +12327,12 @@ mod tests {
         frame(&mut app, &mut c, None);
         let g = app.pl_grid.unwrap();
         let w = app.state.playlist_bar_w;
+        // The - and + buttons, and the magnifier itself.
+        for (a, k) in [(Action::PlZoom(1), 2.0), (Action::PlZoom(-1), 1.0), (Action::PlTool(PlTool::Zoom), 2.0), (Action::PlZoom(-1), 1.0)] {
+            let r = hit_rect(&app, &a);
+            click(&mut app, &mut c, r);
+            assert_eq!(app.state.playlist_bar_w, w * k, "{a:?}");
+        }
         app.mouse_move(g.cx(), g.cy());
         app.mouse_down();
         app.mouse_up();
@@ -12244,7 +12383,8 @@ mod tests {
         let Ok(mut c) = Canvas::new(1920, 1080, 1.0) else { return };
         let mut app = App::new(None);
         let mut p = test_project();
-        let one = p.patterns[0].clone();
+        let mut one = p.patterns[0].clone();
+        one.notes = vec![os_model::Note { channel: p.channels[0].index, length: 48, ..os_model::Note::step(0, 60) }];
         p.patterns.clear();
         for (i, name) in ["Club Kit 1", "Club Kit 9", "Club Kit 17", "Rolling Bass 9", "Rolling Bass 17", "Vocal"].into_iter().enumerate() {
             p.patterns.push(os_model::Pattern { number: i as u16 + 1, name: Some(name.into()), ..one.clone() });
@@ -12264,6 +12404,17 @@ mod tests {
         let r = hit_rect(&app, &Action::PlPickGroup(1));
         click(&mut app, &mut c, r);
         assert_eq!(pick_rows(&app.state).len(), items);
+        // A right click on a heading or a pattern offers the instrument and Replace.
+        for a in [Action::PlPickGroup(1), Action::PlPick(os_model::ClipSource::Pattern(1))] {
+            let r = hit_rect(&app, &a);
+            app.mouse_move(r.x + 30.0, r.cy());
+            app.mouse_down_right();
+            app.mouse_up_from(None);
+            let menu = app.state.playlist.popup.take().expect("a menu");
+            assert!(menu.items.iter().any(|i| i.label == "Replace" && !i.children.is_empty()), "{a:?}");
+            assert!(menu.items.iter().any(|i| i.cmd == pl::Cmd::OpenInstrument(1)), "{a:?}");
+            frame(&mut app, &mut c, None);
+        }
         let r = hit_rect(&app, &Action::PlAddTrack);
         click(&mut app, &mut c, r);
         assert_eq!(pl::shown_tracks(&app.state), 9);

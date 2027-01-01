@@ -832,11 +832,11 @@ fn song_pos(ui: &mut Ui, c: &Ctx) {
 fn modes(ui: &mut Ui, c: &Ctx) -> bool {
     let (a, s) = (c.a, c.s);
     for (i, (icon, hint)) in [
-        (Icon::TypingKeyboard, "Typing keyboard to piano keyboard (Ctrl+T)"),
-        (Icon::AutoScroll, "Auto scrolling - right-click for continuous scrolling"),
-        (Icon::StepEdit, "Step editing (Ctrl+E)"),
-        (Icon::Link, "Enable groups (Shift+Alt+G)"),
-        (Icon::MidiControl, "Multilink to controllers (Ctrl+J)"),
+        (Icon::TypingKeyboard, "Computer keyboard as piano, on / off (Ctrl+T)"),
+        (Icon::AutoScroll, "Follow the song while it plays, on / off"),
+        (Icon::StepEdit, "Step recording, on / off (Ctrl+E)"),
+        (Icon::Link, "Keep grouped blocks together, on / off (Shift+Alt+G)"),
+        (Icon::MidiControl, "Link knobs to a MIDI controller, on / off (Ctrl+J)"),
     ]
     .into_iter()
     .enumerate()

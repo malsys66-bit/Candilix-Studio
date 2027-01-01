@@ -58,6 +58,8 @@ fn cc(t: &os_theme::Palette, v: u32) -> Color {
         _ => t.s(v),
     }
 }
+/// Where the title starts, past the tools and the - and + buttons.
+const TITLE_X: f32 = 331.0;
 /// Tool button centres in the title bar, relative to the window's left edge (§1: 275..442 at x 209).
 const TOOL_X: [f32; 9] = [66.0, 86.0, 108.0, 129.0, 150.0, 171.0, 192.0, 213.0, 233.0];
 const TOOL_ICONS: [Icon; 9] =
@@ -77,12 +79,12 @@ pub fn paint(ui: &mut Ui, s: &State, r: Rect, f: &FrameInfo) {
     let (fr, fc) = super::frame_rects(s, Win::Playlist, r);
     let cover = grid_rect(s, fr, fc);
     ui.c.set_cover((fr.h >= 2.0 * crate::app::TITLE_H).then_some(cover));
-    let (r, client) = super::framed(ui, s, Win::Playlist, r, &title, 281.0, true);
+    let (r, client) = super::framed(ui, s, Win::Playlist, r, &title, TITLE_X, true);
     ui.c.set_cover(None);
     // The arrangement name opens the arrangement menu; hovered it turns orange with a down arrow (§12, as FL).
     {
         let f = Font::new(17);
-        let x0 = r.x + 281.0 + ui.c.text_width(f, "Arranger - ");
+        let x0 = r.x + TITLE_X + ui.c.text_width(f, "Arranger - ");
         let w = ui.c.text_width(f, &arr);
         let arrow_w = ui.c.text_width(f, "  \u{203a}  ");
         // Short of the window buttons, as the title (a narrow window cuts it).
@@ -114,6 +116,17 @@ pub fn paint(ui: &mut Ui, s: &State, r: Rect, f: &FrameInfo) {
         let hov = ui.hit(b, Action::PlTool(tool), tool.hint());
         let ink = tool_face(ui, b, on, hov);
         icons::draw(ui.c, icon, b, ink);
+    }
+    // Candilix: - and + zoom out and in at once, while the song plays too.
+    for (cx, by, hint) in [(283.0, -1, "Zoom out"), (309.0, 1, "Zoom in")] {
+        let b = Rect::new(r.x + cx - 11.0, r.y + 1.0, 22.0, 20.0);
+        let hov = ui.hit(b, Action::PlZoom(by), hint);
+        ui.c.fill_rrect(b, 4.0, t.scrollbar.shade(if hov { 0.16 } else { 0.07 }));
+        let ink = if hov { t.glyph } else { t.text };
+        ui.c.fill_rect(Rect::new(b.cx() - 5.0, b.cy() - 1.0, 10.0, 2.0), ink);
+        if by > 0 {
+            ui.c.fill_rect(Rect::new(b.cx() - 1.0, b.cy() - 5.0, 2.0, 10.0), ink);
+        }
     }
     // Stretch mode (Shift+M, §9b): |<->| after the tools, lit while on.
     {
@@ -483,7 +496,16 @@ fn picker(ui: &mut Ui, s: &State, p: Rect) {
         icons::draw(ui.c, source_icon(s, src, pl::source_kind(&s.session, src)), Rect::new(row.x + 4.0, title.cy() - 6.0, 12.0, 12.0), ic);
         let nf = Font::new(14);
         let ty = title.cy() - ui.c.cap_mid(nf);
-        ui.c.text_clip(nf, row.x + 20.0, ty, row.w - 23.0, ic, &pl::source_name(&s.session, src));
+        // A pattern with notes: the plug opens the instrument that plays it.
+        let plug = match src {
+            ClipSource::Pattern(n) if filled => Some((n, Rect::new(row.right() - 20.0, row.y, 20.0, title.h))),
+            _ => None,
+        };
+        ui.c.text_clip(nf, row.x + 20.0, ty, row.w - 23.0 - if plug.is_some() { 18.0 } else { 0.0 }, ic, &pl::source_name(&s.session, src));
+        if let Some((n, b)) = plug {
+            let on = ui.hit_in(list, b, Action::PlPickInstrument(n), "Open this instrument to change its sound");
+            icons::draw(ui.c, Icon::Plug, Rect::new(b.cx() - 7.0, title.cy() - 7.0, 14.0, 14.0), if on { ui.t.accent } else { ic });
+        }
         if src == cur {
             let ax = list.x - 1.0;
             let mark = if lemon { ui.t.accent } else { Color::rgb(0xe64363) };

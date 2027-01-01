@@ -2166,6 +2166,12 @@ impl Command {
             Command::ReplaceInstrument { channel, plugin } => {
                 let row = channel_row(&s.project, channel)?;
                 let sampler = plugin.as_deref().is_none_or(|p| p == crate::plugins::LEMON_SAMPLER);
+                let given = s.project.channels[row].name.as_deref().is_some_and(|n| {
+                    let old = &s.project.channels[row];
+                    n != crate::plugins::LEMON_SAMPLER
+                        && old.plugin.as_deref().is_some_and(|p| !p.eq_ignore_ascii_case(n) && crate::osc3::file_name(n) != p)
+                        && !s.plugins.available.iter().any(|a| a.desc.name == n)
+                });
                 crate::project_plugins::drop_row(s, row);
                 let ch = &mut s.project.get_mut().channels[row];
                 ch.plugin_state = None;
@@ -2190,7 +2196,9 @@ impl Command {
                         ch.sample_path = None;
                     }
                 }
-                if !midi_out {
+                // A name given to the part (a MIDI file's "Rhodes Chords") stays; an instrument's own name follows the
+                // new one (Candilix).
+                if !midi_out && !given {
                     ch.name = Some(name.clone());
                 }
                 s.control.settle(s.project.get_mut());

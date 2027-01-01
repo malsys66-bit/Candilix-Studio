@@ -327,6 +327,11 @@ pub fn click(s: &mut State, a: TiAct) {
     }
 }
 
+/// Whether the tempo's value box is open.
+pub fn tempo_open(s: &State) -> bool {
+    matches!(s.playlist.edit.as_ref().map(|e| e.target), Some(EditTarget::TypeIn(Target::Tempo, _)))
+}
+
 /// Whether the open inline text box is a value box (it is modal, spec §1).
 pub fn is_open(s: &State) -> bool {
     matches!(s.playlist.edit.as_ref().map(|e| e.target), Some(EditTarget::TypeIn(..)))

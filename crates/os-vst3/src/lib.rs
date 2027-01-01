@@ -1571,7 +1571,15 @@ impl os_host::Plugin for Plugin {
 
     fn set_program(&mut self, i: usize) -> bool {
         match self.program_param() {
-            Some((id, steps)) if i <= steps as usize => self.set_param(id, i as f64 / f64::from(steps)),
+            Some((id, steps)) if i <= steps as usize => {
+                // A plug-in put on another sound in its own window may still hold this one as its program, and would
+                // then ignore the change: it goes by way of another program.
+                if self.program() == Some(i) {
+                    let other = if i == 0 { 1 } else { i - 1 };
+                    self.set_param(id, other as f64 / f64::from(steps));
+                }
+                self.set_param(id, i as f64 / f64::from(steps))
+            }
             _ => false,
         }
     }
