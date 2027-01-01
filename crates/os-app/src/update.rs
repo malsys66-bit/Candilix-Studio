@@ -7,7 +7,8 @@
 //!
 //! 1. At start (General ▸ Updates ▸ Automatically check for updates), at most once a day, or from HELP ▸ Check for
 //!    updates, it reads one small public list of versions. Nothing about the user or their music is sent.
-//! 2. A newer version is offered in a message box: Download (opens the page in the browser), Skip this version, Later.
+//! 2. A newer version is offered in a message box that lists what was fixed in every version since this one, before
+//!    anything is downloaded: Download (opens the page in the browser), Skip this version, Later.
 //!    The box waits until nothing plays or records and no other dialog is open.
 //!
 //! The list is read by the system's own `curl` (part of Windows since 2018) on a thread of its own; the answer is
@@ -22,6 +23,8 @@ use crate::version::VERSION;
 
 const LIST: &str = "https://raw.githubusercontent.com/malsys66-bit/candilix/website/public/versions.json";
 pub const PAGE: &str = "https://candilix.co.uk/studio";
+/// The most fixes the message box lists; the rest are on candilix.co.uk/updates.
+const MOST_FIXES: usize = 12;
 const NO_CHECK: &str = "CANDILIX_NO_UPDATE_CHECK";
 const OTHER_LIST: &str = "CANDILIX_UPDATE_LIST";
 const SKIPPED_KEY: &str = "update_skipped_version";
@@ -29,19 +32,28 @@ const CHECKED_KEY: &str = "update_last_check";
 /// A little under a day, so that someone who starts at the same time each day is told each day.
 const PAUSE: u64 = 20 * 3600;
 
+/// What was fixed or added in one version.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Notes {
+    pub version: String,
+    pub fixes: Vec<String>,
+}
+
 /// A newer version.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Found {
     pub version: String,
     /// What changed, in a line (may be empty).
     pub what: String,
+    /// Every version newer than this one, newest first.
+    pub notes: Vec<Notes>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Event {
     Found(Found),
-    /// This is the newest version.
-    Current,
+    /// This is the newest version, and what was fixed in it (may be empty).
+    Current(Vec<Notes>),
     Failed(String),
 }
 
@@ -58,6 +70,25 @@ fn numbers(v: &str) -> Option<[u32; 4]> {
     Some(n)
 }
 
+fn line(v: &serde_json::Value) -> String {
+    v.as_str().unwrap_or("").chars().filter(|c| !c.is_control()).take(200).collect::<String>().trim().to_string()
+}
+
+/// The fixes of the versions `wanted` picks, newest first. An entry that isn't right is left out.
+fn notes(entry: &serde_json::Value, wanted: impl Fn([u32; 4]) -> bool) -> Vec<Notes> {
+    let mut all: Vec<([u32; 4], Notes)> = Vec::new();
+    for h in entry["history"].as_array().into_iter().flatten().take(200) {
+        let Some(version) = h["version"].as_str() else { continue };
+        let Some(n) = numbers(version).filter(|n| wanted(*n)) else { continue };
+        let fixes: Vec<String> = h["fixes"].as_array().into_iter().flatten().map(line).filter(|f| !f.is_empty()).collect();
+        if !fixes.is_empty() {
+            all.push((n, Notes { version: version.to_string(), fixes }));
+        }
+    }
+    all.sort_by(|a, b| b.0.cmp(&a.0));
+    all.into_iter().map(|(_, n)| n).collect()
+}
+
 /// What the list says, for someone who has version `mine`.
 pub fn read_list(text: &str, mine: &str) -> Event {
     let bad = || Event::Failed("the list of versions could not be read".into());
@@ -66,10 +97,9 @@ pub fn read_list(text: &str, mine: &str) -> Event {
     let Some(version) = entry["version"].as_str() else { return bad() };
     let (Some(new), Some(old)) = (numbers(version), numbers(mine)) else { return bad() };
     if new <= old {
-        return Event::Current;
+        return Event::Current(notes(entry, |n| n == old));
     }
-    let what = entry["new"].as_str().unwrap_or("").chars().filter(|c| !c.is_control()).take(200).collect::<String>().trim().to_string();
-    Event::Found(Found { version: version.to_string(), what })
+    Event::Found(Found { version: version.to_string(), what: line(&entry["new"]), notes: notes(entry, |n| n > old && n <= new) })
 }
 
 /// The system's curl, by its full path on Windows so that nothing else of that name is started.
@@ -159,12 +189,32 @@ impl Updates {
     }
 }
 
+/// Adds the fixes of each version under its number.
+fn list_fixes(t: &mut Vec<(String, bool)>, notes: &[Notes]) {
+    let (mut left, all) = (MOST_FIXES, notes.iter().map(|n| n.fixes.len()).sum::<usize>());
+    for n in notes {
+        if left == 0 {
+            break;
+        }
+        t.push(("\n\nFixed in ".into(), false));
+        t.push((n.version.clone(), true));
+        for f in n.fixes.iter().take(left) {
+            t.push((format!("\n- {f}"), false));
+        }
+        left = left.saturating_sub(n.fixes.len());
+    }
+    if all > MOST_FIXES {
+        t.push((format!("\n\nAnd {} more, listed on candilix.co.uk/updates.", all - MOST_FIXES), false));
+    }
+}
+
 /// The message box's text.
 pub fn offer_text(f: &Found) -> Vec<(String, bool)> {
     let mut t = vec![("Candilix Studio ".to_string(), false), (f.version.clone(), true), (format!(" is available. You have {VERSION}."), false)];
-    if !f.what.is_empty() {
+    if f.notes.is_empty() && !f.what.is_empty() {
         t.push((format!("\n\nWhat's new: {}", f.what), false));
     }
+    list_fixes(&mut t, &f.notes);
     t.push(("\n\nDownload opens candilix.co.uk in your browser. Save your song and close Candilix Studio before you install.".into(), false));
     t
 }
@@ -207,20 +257,22 @@ impl crate::app::App {
                 }
                 return;
             }
-            Event::Current => {
+            Event::Current(notes) => {
                 eprintln!("Candilix Studio: {VERSION} is the newest version");
-                format!("You have the newest version of Candilix Studio, {VERSION}.")
+                let mut t = spans(&["You have the newest version of Candilix Studio, ", VERSION, "."]);
+                list_fixes(&mut t, &notes);
+                t
             }
             Event::Failed(m) => {
                 eprintln!("Candilix Studio: update check: {m}");
-                "Candilix Studio could not check for updates. Are you online?".to_string()
+                spans(&["Candilix Studio could not check for updates. Are you online?"])
             }
         };
         self.updates.asked = false;
         // The check at start keeps quiet about these.
         if asked {
             self.state.message = None;
-            self.show_msg(Msg::new(Kind::Info, "Check for updates", spans(&[&text]), &[Answer::Ok], Then::Nothing));
+            self.show_msg(Msg::new(Kind::Info, "Check for updates", text, &[Answer::Ok], Then::Nothing));
         }
     }
 
@@ -272,7 +324,7 @@ mod tests {
         assert!(matches!(read_list(&list("0.1.10", ""), "0.1.9"), Event::Found(_)));
         assert!(matches!(read_list(&list("1.0", ""), "0.99.99"), Event::Found(_)));
         for same_or_older in ["0.1.9", "0.1.9.0", "0.1", "0.0.99"] {
-            assert_eq!(read_list(&list(same_or_older, ""), "0.1.9"), Event::Current, "{same_or_older}");
+            assert_eq!(read_list(&list(same_or_older, ""), "0.1.9"), Event::Current(vec![]), "{same_or_older}");
         }
     }
 
@@ -286,6 +338,25 @@ mod tests {
         }
         let Event::Found(f) = read_list(&list("9.1", &"a\nb".repeat(400)), "0.1.0") else { panic!("not found") };
         assert!(f.what.chars().count() <= 200 && !f.what.contains('\n'));
+    }
+
+    #[test]
+    fn the_fixes_are_listed_before_the_download() {
+        let text = serde_json::json!({ "studio": { "version": "0.1.4", "new": "Short line", "history": [
+            { "version": "0.1.2", "fixes": ["Two A"] }, { "version": "0.1.4", "fixes": ["Four A", "", 7, "Four\nB"] },
+            { "version": "0.1.3", "fixes": ["Three A"] }, { "version": "0.1.5", "fixes": ["Not out yet"] }, { "version": "x" }, 3 ] } })
+        .to_string();
+        let Event::Found(f) = read_list(&text, "0.1.2") else { panic!("not found") };
+        let shown: String = offer_text(&f).into_iter().map(|(t, _)| t).collect();
+        assert!(shown.contains("Fixed in 0.1.4\n- Four A\n- FourB\n\nFixed in 0.1.3\n- Three A"), "{shown}");
+        assert!(!shown.contains("Two A") && !shown.contains("Not out yet") && !shown.contains("Short line"), "{shown}");
+        assert!(shown.find("Three A") < shown.find("Download opens"), "{shown}");
+        let Event::Current(n) = read_list(&text, "0.1.4") else { panic!("newest") };
+        assert_eq!(n.len(), 1, "the fixes of the version in use");
+        let many = Found { version: "9.1".into(), what: String::new(), notes: vec![Notes { version: "9.1".into(), fixes: vec!["x".into(); 30] }] };
+        let shown: String = offer_text(&many).into_iter().map(|(t, _)| t).collect();
+        assert_eq!(shown.matches("\n- x").count(), MOST_FIXES);
+        assert!(shown.contains("And 18 more"), "{shown}");
     }
 
     #[test]
@@ -309,7 +380,7 @@ mod tests {
     fn a_newer_version_is_offered_and_can_be_skipped() {
         use crate::dialog::Answer;
         let mut app = crate::app::App::new(None);
-        let found = Found { version: "9.1".into(), what: "New drums".into() };
+        let found = Found { version: "9.1".into(), what: "New drums".into(), notes: vec![] };
         app.update_event(Event::Found(found.clone()));
         app.update_offer(true);
         assert!(!shown(&app), "it waits while a song plays");
@@ -332,10 +403,10 @@ mod tests {
         let mut app = crate::app::App::new(None);
         app.update_event(Event::Failed("offline".into()));
         assert!(!shown(&app) && crate::settings_file::get(CHECKED_KEY).is_none(), "offline: it tries again next time");
-        app.update_event(Event::Current);
+        app.update_event(Event::Current(vec![]));
         assert!(!shown(&app) && crate::settings_file::get(CHECKED_KEY).is_some());
         app.updates.asked = true;
-        app.update_event(Event::Current);
+        app.update_event(Event::Current(vec![]));
         assert!(shown(&app));
     }
 }
