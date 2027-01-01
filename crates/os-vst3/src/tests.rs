@@ -1269,3 +1269,21 @@ fn note_ids_past_the_per_key_store() {
     assert_eq!(offs.pop(), Some(-1));
     assert_eq!(offs, ons[1..]);
 }
+
+/// Candilix: a real plug-in's own presets, when `CANDILIX_VST3` names one (its programs, and a change of them).
+#[test]
+fn a_real_plugins_own_presets() {
+    use os_host::Plugin as _;
+    let Some(path) = std::env::var_os("CANDILIX_VST3") else { return };
+    let m = crate::Module::load(std::path::Path::new(&path)).unwrap();
+    let id = m.plugins[0].id.clone();
+    let mut p = crate::Plugin::new(&m, &id).unwrap();
+    let names = p.programs();
+    println!("{} presets: {:?} ... on {:?}", names.len(), &names[..4.min(names.len())], p.program());
+    assert!(names.len() > 1 && names.iter().all(|n| !n.is_empty()));
+    let before = p.save_state();
+    assert!(p.set_program(3));
+    assert_eq!(p.program(), Some(3));
+    assert_ne!(p.save_state(), before, "the plug-in took it");
+    assert!(!p.set_program(names.len()));
+}

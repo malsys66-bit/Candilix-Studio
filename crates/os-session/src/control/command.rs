@@ -1645,6 +1645,8 @@ impl Command {
     fn take(&self, s: &crate::session::Session) -> Result<Taken, Error> {
         let p = &s.project;
         Ok(match self {
+            // With the tempo pinned in the song, setting it takes the pins out too (`crate::init::free_tempo`).
+            Command::SetTempo { .. } if crate::init::tempo_pinned(s) => Taken::Project(Box::new(Side::of(s))),
             Command::SetTempo { .. }
             | Command::SetSwing { .. }
             | Command::SetMainVolume { .. }
@@ -1934,6 +1936,7 @@ impl Command {
         match self {
             Command::SetTempo { bpm } => {
                 s.set_tempo(unit("bpm", bpm, 10.0, 522.0)?);
+                crate::init::free_tempo(s);
                 none
             }
             Command::SetSwing { swing } => {

@@ -1418,11 +1418,13 @@ impl State {
 
     /// Show `w` and bring it to the front.
     pub fn raise(&mut self, w: Win) {
-        // Candilix: a window that fills the workspace goes behind the instrument windows and the rack that are open over
-        // it, so a press in the arranger no longer hides them; the keyboard goes to it all the same (`front`).
+        // Candilix: a window that fills the workspace goes behind the instrument windows open over it (and, pressed
+        // while it is the one shown, behind the rack), so a press in the arranger no longer hides them; the keyboard
+        // goes to it all the same (`front`).
+        let same = self.docked() == Some(w);
         let at = self.z.iter().rposition(|&o| self.is_max(o));
         let over: Vec<Win> = if self.is_max(w) {
-            self.z.iter().enumerate().filter(|&(i, &o)| o != w && at.is_none_or(|a| i > a) && matches!(o, Win::Hosted(_) | Win::Plugin | Win::ChannelRack)).map(|(_, &o)| o).collect()
+            self.z.iter().enumerate().filter(|&(i, &o)| o != w && at.is_none_or(|a| i > a) && (matches!(o, Win::Hosted(_)) || (same && matches!(o, Win::Plugin | Win::ChannelRack)))).map(|(_, &o)| o).collect()
         } else {
             Vec::new()
         };
@@ -3484,7 +3486,7 @@ impl App {
         let plugin = |w: Win| matches!(w, Win::Plugin | Win::Hosted(_));
         // The focused window is the one in front, unless the empty workspace took the last click.
         let keep = match what {
-            CloseAll::Unfocused if !self.state.no_focus => self.state.z.last().copied(),
+            CloseAll::Unfocused if !self.state.no_focus => self.state.front(),
             _ => None,
         };
         let closing: Vec<Win> = self.state.z.iter().copied().filter(|&w| Some(w) != keep && (what != CloseAll::Plugins || plugin(w))).collect();
@@ -9155,7 +9157,8 @@ impl App {
                 // One undo step for the drag (none when it doesn't change the tempo, or with Undo knob tweaks off: FL's
                 // "Knob tweak (tempo)", spec: ui/undo-steps.md).
                 if crate::prefs::check(&crate::prefs::UNDO_KNOB_TWEAKS) {
-                    crate::control::edit_press(&mut s.session, crate::control::command::TEMPO, crate::control::command::Region::Settings);
+                    let region = if crate::init::tempo_pinned(&s.session) { crate::control::command::Region::Project } else { crate::control::command::Region::Settings };
+                    crate::control::edit_press(&mut s.session, crate::control::command::TEMPO, region);
                 }
                 self.drag = Some(Drag::Tempo { y0: self.mouse.1, t0: s.tempo(), step });
             }
@@ -12151,6 +12154,28 @@ mod tests {
         assert!(!app.cursor_locked());
     }
 
+    /// Candilix: a tempo set by hand stays at the next start: the song's start value and a MIDI file's one tempo point
+    /// go; points that change the tempo along the song stay.
+    #[test]
+    fn a_tempo_set_by_hand_holds_at_the_next_start() {
+        let mut app = App::new(None);
+        let mut p = test_project();
+        p.tempo = Some(128.0);
+        let point = |at: u32, bpm: i32| os_model::ControlPoint::new(at, 0x4000, 5, bpm * 1000);
+        p.patterns[0].controls = vec![point(0, 128)];
+        p.init_controls = vec![os_model::InitControl { head: 0, target: os_model::target::TEMPO, value: 128_000 }];
+        app.state.session.project = crate::locked::Locked::new(p.clone());
+        app.state.set_song_mode(true);
+        crate::typein_ui::set_tempo(&mut app.state, 140.0);
+        crate::init::apply(&mut app.state.session);
+        assert_eq!(app.state.tempo(), 140.0);
+        assert!(app.state.session.project.patterns[0].controls.is_empty());
+        p.patterns[0].controls = vec![point(0, 128), point(96, 90)];
+        app.state.session.project = crate::locked::Locked::new(p);
+        crate::typein_ui::set_tempo(&mut app.state, 140.0);
+        assert_eq!(app.state.session.project.patterns[0].controls.len(), 2);
+    }
+
     /// Candilix: the magnifier zooms in with the left button and out with the right one around the mouse, the wheel
     /// does both, and so while the song plays with the view following it.
     #[test]
@@ -12282,9 +12307,10 @@ mod tests {
         app.mouse_down();
         app.mouse_up();
         assert_eq!(app.state.session.history.at(), steps, "a click on the tempo");
+        app.state.playlist.edit = None;
         app.mouse_down();
-        app.mouse_move(x, r.cy() - 10.0);
-        app.mouse_move(x, r.cy() - 20.0);
+        app.mouse_move(x, r.cy() - 10.0 * TEMPO_DRAG_PX);
+        app.mouse_move(x, r.cy() - 20.0 * TEMPO_DRAG_PX);
         app.mouse_up();
         assert_eq!((app.state.tempo(), app.state.session.history.at()), (t0 + 20.0, steps + 1));
         assert_eq!(crate::history_ui::undo(&mut app.state).as_deref(), Some(TEMPO));

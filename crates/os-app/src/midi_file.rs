@@ -682,7 +682,10 @@ fn import_commands(s: &State, imp: &Imported, o: &Options, name: &str, n: u16, r
         for (part, &ch) in imp.parts.iter().zip(&new) {
             list.extend(part.controls.iter().map(|c| (c.position, ControlIn { position: c.position, value: c.value, channel: Some(ch), param: Some(c.param()), kind: None, id: None })));
         }
-        list.extend(imp.tempos.iter().map(|c| (c.position, kept(c))));
+        // One tempo for the whole file is the project's tempo alone: a point would put it back at every start (Candilix).
+        if imp.tempos.iter().any(|c| c.value != imp.tempos[0].value) {
+            list.extend(imp.tempos.iter().map(|c| (c.position, kept(c))));
+        }
         list.sort_by_key(|x| x.0);
         v.push(Command::SetControls { pattern: pat.id.0, controls: list.into_iter().map(|x| x.1).collect() });
     }

@@ -84,6 +84,40 @@ pub fn apply(s: &mut crate::session::Session) -> bool {
     changed
 }
 
+/// The tempo was set by hand (Candilix): what would put the song back to its old tempo at the next start goes. That is
+/// the tempo's start value, and tempo points in the patterns that all hold one tempo (a MIDI file's). Points that
+/// change the tempo along the song are the song's own, and stay.
+pub fn free_tempo(s: &mut crate::session::Session) {
+    if !tempo_pinned(s) {
+        return;
+    }
+    let points = one_tempo(s);
+    let p = s.project.get_mut();
+    p.init_controls.retain(|c| c.target != target::TEMPO);
+    if points {
+        for q in &mut p.patterns {
+            q.controls.retain(|c| !tempo_point(c));
+        }
+    }
+    s.dirty = true;
+}
+
+/// Whether the song holds something [`free_tempo`] takes out.
+pub fn tempo_pinned(s: &crate::session::Session) -> bool {
+    listed(s, target::TEMPO) || one_tempo(s)
+}
+
+/// A pattern's tempo point (channel 0x4000, parameter 5).
+fn tempo_point(c: &os_model::ControlPoint) -> bool {
+    c.channel() == 0x4000 && c.param() == 5
+}
+
+/// The patterns have tempo points, all of one tempo.
+fn one_tempo(s: &crate::session::Session) -> bool {
+    let mut held = s.project.patterns.iter().flat_map(|p| &p.controls).filter(|c| tempo_point(c)).map(|c| c.value);
+    held.next().is_some_and(|first| held.all(|v| v == first))
+}
+
 /// `*x = v`; whether it changed.
 fn set<T: PartialEq>(x: &mut T, v: T) -> bool {
     let changed = *x != v;
