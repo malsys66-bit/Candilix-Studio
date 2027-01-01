@@ -417,6 +417,8 @@ pub enum PCmd {
     Load(usize, PathBuf),
     /// Load the next (+1) / previous (-1) preset of the plugin.
     Step(usize, i32),
+    /// One of the plugin's own presets, by its place in the plugin's list (`os_host::Plugin::programs`).
+    Program(usize, usize),
     /// Store the instance's state in a new preset file (a save dialog in the plugin's folder).
     #[cfg_attr(not(windows), allow(dead_code))]
     SaveAs(usize),
@@ -512,6 +514,31 @@ pub fn load_with(ses: &mut crate::session::Session, key: usize, path: &Path, ste
         },
         Err(e) => e,
     })
+}
+
+/// The plugin's own presets (`os_host::Plugin::programs`) and the one in use.
+pub fn programs(ses: &crate::session::Session, key: usize) -> (Vec<String>, Option<usize>) {
+    ses.plugins.hosted.get(&key).and_then(|h| h.plugin.lock().ok().map(|p| (p.programs(), p.program()))).unwrap_or_default()
+}
+
+/// Puts the instance under `key` on its own preset `i`, as one undo step; returns the status message.
+pub fn load_program(ses: &mut crate::session::Session, key: usize, i: usize) -> Option<String> {
+    let before = side(ses, key);
+    let name = {
+        let h = ses.plugins.hosted.get(&key)?;
+        let mut p = h.plugin.lock().ok()?;
+        if !p.set_program(i) {
+            return Some(format!("{} did not take its preset", h.name));
+        }
+        p.programs().get(i).cloned().unwrap_or_default()
+    };
+    ses.plugins.mark_edited(key);
+    ses.plugins.set_preset(key, None);
+    ses.params.reread(key);
+    if let Some(before) = before.filter(|b| side(ses, key).as_ref() != Some(b)) {
+        crate::control::state_edit(ses, key, crate::control::command::PLUGIN_PRESET, before);
+    }
+    Some(format!("Preset: {name}"))
 }
 
 /// Swap A / B: the instance under `key` takes its spare state, and the state it had becomes the spare one

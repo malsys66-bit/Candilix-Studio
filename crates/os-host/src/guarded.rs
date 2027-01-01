@@ -326,6 +326,15 @@ impl<P: Plugin> Plugin for Guarded<P> {
     fn set_param(&mut self, id: u32, value: f64) -> bool {
         self.run(false, |p| p.set_param(id, value))
     }
+    fn programs(&self) -> Vec<String> {
+        self.look(Vec::new(), |p| p.programs())
+    }
+    fn program(&self) -> Option<usize> {
+        self.look(None, |p| p.program())
+    }
+    fn set_program(&mut self, i: usize) -> bool {
+        self.run(false, |p| p.set_program(i))
+    }
     fn take_param_events(&mut self) -> Vec<ParamEvent> {
         self.run(Vec::new(), |p| p.take_param_events())
     }

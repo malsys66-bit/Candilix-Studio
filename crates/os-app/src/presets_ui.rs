@@ -63,10 +63,32 @@ pub fn items(app: &App, key: usize, nested: bool) -> Vec<PItem> {
         v.push(PItem::head("Factory"));
     }
     v.extend(rows(app, key, &fac, nested));
+    v.extend(program_rows(app, key, nested, !v.is_empty()));
     if v.is_empty() {
         v.push(PItem::new("(no presets)", Cmd::Nothing).off());
     }
     // Long lists continue in further columns (the popup wraps at the screen's height).
+    v
+}
+
+/// How many of a plugin's own presets one submenu of the Presets box holds.
+const PROGRAMS_A_MENU: usize = 30;
+
+/// The plugin's own presets (Candilix: APEX Pro's sounds and the like): a row each, or, `nested` and many, in submenus
+/// named after their first and last. `head`: under a "Plugin" head.
+fn program_rows(app: &App, key: usize, nested: bool, head: bool) -> Vec<PItem> {
+    let (names, cur) = programs(&app.state.session, key);
+    let row = |i: usize| PItem::new(names[i].clone(), Cmd::Preset(PCmd::Program(key, i))).mark(Mark::Check(cur == Some(i)));
+    let mut v: Vec<PItem> = (head && !names.is_empty()).then(|| PItem::head("Plugin")).into_iter().collect();
+    if nested && names.len() > PROGRAMS_A_MENU {
+        for a in (0..names.len()).step_by(PROGRAMS_A_MENU) {
+            let b = (a + PROGRAMS_A_MENU).min(names.len());
+            let here = cur.is_some_and(|c| (a..b).contains(&c));
+            v.push(PItem { children: (a..b).map(row).collect(), ..PItem::new(format!("{} to {}: {} - {}", a + 1, b, names[a], names[b - 1]), Cmd::Nothing).mark(Mark::Check(here)) });
+        }
+    } else {
+        v.extend((0..names.len()).map(row));
+    }
     v
 }
 
@@ -116,11 +138,22 @@ pub fn run(app: &mut App, c: PCmd) -> Option<String> {
         PCmd::Step(key, dir) => {
             let h = header(app, key)?;
             let l = list(&app.state.session.settings, &h.plugin);
+            // The plugin's own presets, unless one of the files is loaded (Candilix).
+            let on_file = app.state.session.plugins.presets.contains_key(&key);
+            let (names, cur) = programs(&app.state.session, key);
+            if !names.is_empty() && !on_file {
+                let n = names.len() as i32;
+                let to = cur.map_or(0, |c| (c as i32 + dir).rem_euclid(n)) as usize;
+                let msg = load_program(&mut app.state.session, key, to);
+                app.invalidate();
+                return msg;
+            }
             match step(&l, app.state.session.plugins.presets.get(&key).map(PathBuf::as_path), dir) {
                 Some(i) => load_into(app, key, &l[i].path),
                 None => Some(format!("No presets for {} yet (Save preset as... stores one)", h.plugin)),
             }
         }
+        PCmd::Program(key, i) => load_program(&mut app.state.session, key, i),
         PCmd::SaveAs(key) => save_as(app, key),
         PCmd::Import(key) => {
             header(app, key)?;

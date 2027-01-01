@@ -744,6 +744,19 @@ impl Plugin {
         self.fx_in = (Vec::with_capacity(max), Vec::with_capacity(max));
     }
 
+    /// The parameter that changes the program, and its steps (one less than there are programs).
+    fn program_param(&self) -> Option<(u32, i32)> {
+        /// `ParameterInfo::kIsProgramChange`.
+        const IS_PROGRAM_CHANGE: i32 = 1 << 15;
+        let c = self.controller.as_ref()?;
+        unsafe {
+            (0..c.get_parameter_count()).find_map(|i| {
+                let mut info: ParameterInfo = std::mem::zeroed();
+                (c.get_parameter_info(i, &mut info) == kResultOk && info.flags & IS_PROGRAM_CHANGE != 0 && info.step_count > 0).then_some((info.id, info.step_count))
+            })
+        }
+    }
+
     /// Group names of the controller's units (IUnitInfo): parent path, root unit left out.
     fn read_units(&mut self) {
         let Some(u) = self.controller.as_ref().and_then(|c| c.cast::<dyn IUnitInfo>()) else { return };
@@ -1544,6 +1557,23 @@ impl os_host::Plugin for Plugin {
         self.shared.push_value(id, v);
         os_host::wake();
         true
+    }
+
+    fn programs(&self) -> Vec<String> {
+        let Some((id, steps)) = self.program_param() else { return Vec::new() };
+        (0..=steps).map(|i| self.param_text(id, f64::from(i) / f64::from(steps)).unwrap_or_default().trim().to_string()).collect()
+    }
+
+    fn program(&self) -> Option<usize> {
+        let (id, steps) = self.program_param()?;
+        self.param_value(id).map(|v| (v * f64::from(steps)).round() as usize)
+    }
+
+    fn set_program(&mut self, i: usize) -> bool {
+        match self.program_param() {
+            Some((id, steps)) if i <= steps as usize => self.set_param(id, i as f64 / f64::from(steps)),
+            _ => false,
+        }
     }
 
     fn take_param_events(&mut self) -> Vec<os_host::ParamEvent> {

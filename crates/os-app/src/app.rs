@@ -338,6 +338,14 @@ pub enum Action {
     PlStretch,
     PlPickTab(crate::playlist::PickKind),
     PlPick(os_model::ClipSource),
+    /// An instrument's heading in the picker: opens or closes its patterns (its first pattern).
+    PlPickGroup(u16),
+    /// The plug on a heading: opens the instrument that plays this pattern.
+    PlPickInstrument(u16),
+    /// The "+" over the track names: one more empty track.
+    PlAddTrack,
+    /// The tempo box's arrows: BPM up (1) or down (-1).
+    TempoStep(i8),
     /// Picker list background / footer "+".
     PlPickList,
     PlPickAdd,
@@ -594,6 +602,8 @@ const MONITOR_RECT: Rect = Rect::new(880.0, 4.0, 168.0, 33.0);
 /// The toolbar's CPU panel.
 pub const CPU_RECT: Rect = Rect::new(1053.0, 4.0, 149.0, 32.0);
 /// What a tempo change repaints in the toolbar (the tempo box and the transport around it).
+/// How far the mouse moves for one step of the tempo (Candilix: one pixel a step ran from 189 to 10 BPM in a flick).
+pub const TEMPO_DRAG_PX: f32 = 5.0;
 pub const TEMPO_RECT: Rect = Rect::new(380.0, 0.0, 200.0, 83.0);
 
 /// Actions whose hover state has no visual feedback (large background regions).
@@ -1142,6 +1152,8 @@ pub struct State {
     pub mixer: crate::mixer::MixerUi,
     /// Open child windows, bottom to top.
     pub z: Vec<Win>,
+    /// The maximized window raised last while instrument windows stay over it: it has the keys (`front`).
+    pub under: Option<Win>,
     /// The empty workspace took the last click: no window has the focus (Ctrl+F12 closes them all,
     /// spec: ui/close-windows.md §2).
     pub no_focus: bool,
@@ -1406,13 +1418,28 @@ impl State {
 
     /// Show `w` and bring it to the front.
     pub fn raise(&mut self, w: Win) {
-        self.z.retain(|&o| o != w);
+        // Candilix: a window that fills the workspace goes behind the instrument windows and the rack that are open over
+        // it, so a press in the arranger no longer hides them; the keyboard goes to it all the same (`front`).
+        let at = self.z.iter().rposition(|&o| self.is_max(o));
+        let over: Vec<Win> = if self.is_max(w) {
+            self.z.iter().enumerate().filter(|&(i, &o)| o != w && at.is_none_or(|a| i > a) && matches!(o, Win::Hosted(_) | Win::Plugin | Win::ChannelRack)).map(|(_, &o)| o).collect()
+        } else {
+            Vec::new()
+        };
+        self.z.retain(|&o| o != w && !over.contains(&o));
         self.z.push(w);
+        self.under = (!over.is_empty()).then_some(w);
+        self.z.extend(over);
         self.no_focus = false;
     }
 
     pub fn hide(&mut self, w: Win) {
         self.z.retain(|&o| o != w);
+    }
+
+    /// The window that takes the keys: the last one raised, also when instrument windows stay over it.
+    pub fn front(&self) -> Option<Win> {
+        self.under.filter(|w| self.shown(*w)).or_else(|| self.z.last().copied())
     }
 
     /// Whether `w` is in front of everything that could cover it: the top window for floating
@@ -1631,6 +1658,7 @@ impl App {
                 rack_views: Default::default(),
                 plugdb: Default::default(),
                 z: vec![Win::Playlist, Win::ChannelRack],
+                under: None,
                 no_focus: false,
                 show_browser: true,
                 chord_held: None,
@@ -3877,6 +3905,15 @@ impl App {
             self.damage_band(TEMPO_RECT);
         }
         t
+    }
+
+    /// The tempo box's arrows and the wheel over it: `d` BPM up or down, to a whole number first.
+    fn tempo_step(&mut self, d: f64) {
+        let t = self.state.tempo();
+        let to = if d > 0.0 { (t + d).floor() } else { (t + d).ceil() };
+        crate::typein_ui::set_tempo(&mut self.state, to);
+        self.state.message = Some(format!("Tempo {:.3} BPM", self.state.tempo()));
+        self.invalidate();
     }
 
     /// `set_tempo` as one undo step, "Tempo", or as part of the step of run `run` (the tapper's taps).
@@ -6217,7 +6254,7 @@ impl App {
                 Drag::PickHue(r) => self.picker_hue(r, y),
                 Drag::Tempo { y0, t0, step } => {
                     // Rounded to the box's thousandths, so repeated steps don't drift.
-                    let t = self.set_tempo(((t0 + f64::from(y0 - y).round() * step) * 1000.0).round() / 1000.0);
+                    let t = self.set_tempo(((t0 + f64::from((y0 - y) / TEMPO_DRAG_PX).round() * step) * 1000.0).round() / 1000.0);
                     self.record_control(&Action::Tempo);
                     self.hint = Cow::Owned(format!("Tempo {t:.3} BPM"));
                     self.damage_band(TEMPO_RECT);
@@ -6583,7 +6620,7 @@ impl App {
     /// The window at (`x`, `y`) to the front, the keyboard to it; a press on the empty workspace takes it from all.
     fn raise_at_point(&mut self, x: f32, y: f32) {
         if let Some(w) = self.top_hit(x, y).and_then(|h| h.win) {
-            if self.state.z.last() != Some(&w) {
+            if self.state.front() != Some(w) {
                 self.state.raise(w);
                 self.invalidate();
             }
@@ -6961,7 +6998,7 @@ impl App {
             }
         }
         // The tempo display (spec: ui/tempo-menu.md).
-        if action == Some(Action::Tempo) {
+        if matches!(action, Some(Action::Tempo | Action::TempoStep(_))) {
             let auto = self.automation_target(&Action::Tempo);
             self.state.playlist.popup = Some(crate::tempo_menu::menu(&self.state, auto, x, y));
             return self.invalidate();
@@ -7037,7 +7074,7 @@ impl App {
             }
             match self.state.piano.tool {
                 Tool::Select => self.piano_click(&a),
-                Tool::Zoom => self.zoom_toggle(),
+                Tool::Zoom => self.zoom_out(),
                 _ => {
                     piano::snapshot_as(&mut self.state.session, "Piano roll delete note");
                     self.drag = Some(Drag::NoteErase);
@@ -7074,7 +7111,14 @@ impl App {
     pub fn mouse_up(&mut self) {
         self.hold = None;
         self.shift_clone = false;
+        // Candilix: a press on the tempo let go without a drag types it.
+        let typed = matches!(self.drag, Some(Drag::Tempo { y0, t0, .. }) if (self.mouse.1 - y0).abs() < 2.0 && self.state.tempo() == t0);
         self.release();
+        if typed {
+            let at = self.mouse;
+            crate::typein_ui::open(&mut self.state, crate::typein::Target::Tempo, at);
+            self.invalidate();
+        }
         // An undo step whose press changed nothing goes (spec: ui/settings-choices.md "Undo history").
         crate::history::settle(&mut self.state.session);
     }
@@ -7450,7 +7494,22 @@ impl App {
         self.invalidate();
     }
 
-    /// Zoom tool right-click: fully zoomed out (the normal 96 px/beat view) <-> the last zoom.
+    /// Zoom tool right-click (Candilix): zooms out 2x around the mouse, as the left button's click zooms in.
+    fn zoom_out(&mut self) {
+        let Some(g) = self.piano_geom() else { return };
+        let x = self.mouse.0;
+        let ppq = f32::from(self.state.session.project.ppq.max(4));
+        let p = &mut self.state.piano;
+        p.zoom_back = Some((p.px_per_beat, p.scroll_x, p.scroll_y));
+        let tick = g.tick_at(x);
+        p.px_per_beat = (p.px_per_beat / 2.0).max(6.0);
+        p.scroll_x = (tick - (x - g.grid.x) * ppq / p.px_per_beat).max(0.0);
+        piano::clamp_scroll(&mut self.state, g.grid.h);
+        self.invalidate();
+    }
+
+    /// Fully zoomed out (the normal 96 px/beat view) <-> the last zoom.
+    #[allow(dead_code)]
     fn zoom_toggle(&mut self) {
         let Some(g) = self.piano_geom() else { return };
         let p = &mut self.state.piano;
@@ -7819,7 +7878,14 @@ impl App {
             }
             return None;
         }
-        if matches!(area, Some(Action::PlPick(_) | Action::PlPickList)) {
+        if matches!(area, Some(Action::Tempo | Action::TempoStep(_))) && dy != 0.0 {
+            let n = self.notches(area.as_ref(), dy);
+            if n != 0 {
+                self.tempo_step(f64::from(n));
+            }
+            return None;
+        }
+        if matches!(area, Some(Action::PlPick(_) | Action::PlPickGroup(_) | Action::PlPickInstrument(_) | Action::PlPickList)) {
             self.scroll_set(Scroll::PlPick, self.scroll_get(Scroll::PlPick) - (dy + dx) * self.state.playlist.pick_row());
             return Some(Win::Playlist);
         }
@@ -7997,6 +8063,7 @@ impl App {
         // What the playlist and the mixer scroll by (`crate::scroll_speed`); zooms take the wheel's own steps.
         let (sx, sy) = if shift { (dx, dy) } else { crate::scroll_speed::scaled(dx, dy) };
         let row_h = s.playlist.row_h;
+        let magnifier = s.playlist.tool == crate::playlist::PlTool::Zoom;
         match area {
             Some(Action::Fader(_) | Action::Mix(_) | Action::MixerArea) => {
                 s.mixer_scroll = (s.mixer_scroll - (sy + sx) * 44.0).max(0.0);
@@ -8020,7 +8087,8 @@ impl App {
             }
             // Ctrl+wheel anywhere in the playlist, the plain wheel over the ruler: time zoom around the mouse (§3). It
             // eases (`crate::smooth`): a notch during its ease zooms on from where it is going.
-            _ if pl_area && (ctrl || (!shift && matches!(area, Some(Action::PlRuler | Action::PlMarkers)))) => {
+            // So does the plain wheel with the magnifier (Candilix).
+            _ if pl_area && (ctrl || (!shift && (matches!(area, Some(Action::PlRuler | Action::PlMarkers)) || (magnifier && area == Some(Action::PlaylistArea))))) => {
                 let gx = self.pl_grid.map_or(481.0, |g| g.x);
                 let bar = (s.playlist_scroll.0 + x - gx) / s.playlist_bar_w;
                 s.playlist_bar_w = (zoom_from * 1.25f32.powf(dy + dx)).clamp(4.0, 600.0);
@@ -8141,12 +8209,12 @@ impl App {
         }
         // The event editor's keys while it is in front (spec: ui/event-editor.md §4).
         let s = &self.state;
-        if s.z.last() == Some(&Win::Events) && s.menu_open.is_none() && !s.settings.open && s.playlist.edit.is_none() && s.playlist.popup.is_none() && self.events_key(key, ctrl, alt) {
+        if s.front() == Some(Win::Events) && s.menu_open.is_none() && !s.settings.open && s.playlist.edit.is_none() && s.playlist.popup.is_none() && self.events_key(key, ctrl, alt) {
             return self.invalidate();
         }
         // The channel rack's keys while it is in front (spec: ui/channel-rack.md §20).
         let s = &self.state;
-        if (s.z.last() == Some(&Win::ChannelRack) || s.rack.fill.is_some())
+        if (s.front() == Some(Win::ChannelRack) || s.rack.fill.is_some())
             && s.menu_open.is_none()
             && !s.settings.open
             && s.playlist.edit.is_none()
@@ -8157,7 +8225,7 @@ impl App {
         }
         // The mixer's keys while it is in front (spec: ui/mixer.md §2).
         let s = &self.state;
-        if s.z.last() == Some(&Win::Mixer) && s.menu_open.is_none() && !s.settings.open && s.playlist.edit.is_none() && s.playlist.popup.is_none() && crate::mixer::key(self, key, ctrl, alt) {
+        if s.front() == Some(Win::Mixer) && s.menu_open.is_none() && !s.settings.open && s.playlist.edit.is_none() && s.playlist.popup.is_none() && crate::mixer::key(self, key, ctrl, alt) {
             return;
         }
         // The playlist's editing keys when it is in front (spec: ui/playlist.md §5).
@@ -8561,7 +8629,7 @@ impl App {
             && !s.settings.open
             && s.playlist.edit.is_none()
             && s.rack.fill.is_none()
-            && !matches!(s.z.last(), Some(Win::ChannelRack | Win::Mixer))
+            && !matches!(s.front(), Some(Win::ChannelRack | Win::Mixer))
             && !self.pl_focus()
     }
 
@@ -8830,6 +8898,27 @@ impl App {
                 self.state.playlist.popup = Some(pl::arrangement_menu(&self.state, r.x, r.bottom() + 2.0));
             }
             Action::PlPickTab(k) => self.state.playlist.picker = k,
+            Action::PlPickGroup(n) => {
+                pl::toggle_pick_group(&mut self.state, n);
+                self.invalidate();
+            }
+            Action::PlPickInstrument(n) => match pl::pattern_row(&self.state, n) {
+                Some(row) => {
+                    self.state.rack.select_only(row);
+                    self.focus_channel(row);
+                    if self.state.session.hosted_rows.contains(&row) {
+                        self.state.session.pending_open = Some(row);
+                    } else {
+                        self.open_channel_window(row);
+                    }
+                    self.invalidate();
+                }
+                None => self.state.message = Some("This pattern has no notes yet, so no instrument plays it".into()),
+            },
+            Action::PlAddTrack => {
+                self.state.playlist.spare_tracks = self.state.playlist.spare_tracks.saturating_add(1);
+                self.invalidate();
+            }
             Action::PlPick(src) => {
                 pl::pick_source(&mut self.state, src);
                 if right {
@@ -9057,6 +9146,7 @@ impl App {
                 self.invalidate();
             }
             Action::CableDebug(d) => self.cable_debug(d),
+            Action::TempoStep(d) => self.tempo_step(f64::from(d)),
             Action::Tempo => {
                 // The digit under the press sets the step: the whole number, else the decimal place it is over.
                 let x = self.mouse.0 / views::band_k(s); // the tempo box is laid out in band px
@@ -9411,6 +9501,9 @@ impl App {
             | Action::PlStretch
             | Action::PlPickTab(_)
             | Action::PlPick(_)
+            | Action::PlPickGroup(_)
+            | Action::PlPickInstrument(_)
+            | Action::PlAddTrack
             | Action::PlPopup(_)
             | Action::PlPopupSub(_) => {}
         }
@@ -12024,10 +12117,137 @@ mod tests {
         frame(&mut app, &mut a, None);
         app.mouse_down();
         assert!(app.cursor_locked(), "tempo drags lock the cursor");
-        app.mouse_move(x, r.cy() - 10.0);
+        app.mouse_move(x, r.cy() - 10.0 * TEMPO_DRAG_PX);
         assert_eq!(app.state.tempo(), t0 + 10.0);
         app.mouse_up();
         assert!(!app.cursor_locked());
+    }
+
+    /// Candilix: the tempo box's arrows and wheel move it 1 BPM, a click types it, while the song plays too.
+    #[test]
+    fn tempo_arrows_wheel_and_typing() {
+        let Ok(mut a) = Canvas::new(1920, 1080, 1.0) else { return };
+        let mut app = App::new(None);
+        app.state.set_tempo(189.1);
+        frame(&mut app, &mut a, None);
+        let up = hit_rect(&app, &Action::TempoStep(1));
+        let down = hit_rect(&app, &Action::TempoStep(-1));
+        click(&mut app, &mut a, up);
+        assert_eq!(app.state.tempo(), 190.0);
+        click(&mut app, &mut a, down);
+        click(&mut app, &mut a, down);
+        assert_eq!(app.state.tempo(), 188.0);
+        assert!(crate::history_ui::undo(&mut app.state).is_some());
+        assert_eq!(app.state.tempo(), 189.0);
+        let d = app.state.tempo_digits.get();
+        app.mouse_move(d[0] - 4.0, up.bottom());
+        app.wheel(0.0, 1.0, false, false);
+        assert_eq!(app.state.tempo(), 190.0);
+        let r = hit_rect(&app, &Action::Tempo);
+        app.mouse_move(d[0] - 4.0, r.cy());
+        app.mouse_down();
+        app.mouse_up();
+        assert!(app.state.playlist.edit.is_some(), "a click types the tempo");
+        assert!(!app.cursor_locked());
+    }
+
+    /// Candilix: the magnifier zooms in with the left button and out with the right one around the mouse, the wheel
+    /// does both, and so while the song plays with the view following it.
+    #[test]
+    fn the_magnifier_zooms_both_ways_while_playing() {
+        use crate::playlist::{self as pl, PlTool};
+        let Ok(mut c) = Canvas::new(1920, 1080, 1.0) else { return };
+        let mut app = App::new(None);
+        app.state.session.project = crate::locked::Locked::new(test_project());
+        pl::place(&mut app.state, 0, 0);
+        pl::place(&mut app.state, 1, 1536);
+        app.state.z = vec![Win::Playlist];
+        app.state.playlist.tool = PlTool::Zoom;
+        crate::autoscroll::toggle();
+        frame(&mut app, &mut c, None);
+        app.show_playback(Shown { playing: true, paused: false, tick: 9000.0, song: true, sounding: Vec::new(), tempo: None });
+        frame(&mut app, &mut c, None);
+        let g = app.pl_grid.unwrap();
+        let w = app.state.playlist_bar_w;
+        app.mouse_move(g.cx(), g.cy());
+        app.mouse_down();
+        app.mouse_up();
+        assert_eq!(app.state.playlist_bar_w, w * 2.0);
+        for _ in 0..2 {
+            app.mouse_down_right();
+            app.right_down = false;
+            app.mouse_up_from(None);
+        }
+        assert_eq!(app.state.playlist_bar_w, w / 2.0);
+        app.wheel(0.0, 1.0, false, false);
+        assert!(app.state.playlist_bar_w > w / 2.0);
+        app.show_playback(Shown { playing: true, paused: false, tick: 9400.0, song: true, sounding: Vec::new(), tempo: None });
+        frame(&mut app, &mut c, None);
+        let ppt = app.state.playlist_bar_w / (f32::from(app.state.session.project.ppq.max(4)) * 4.0);
+        let x = 9400.0 * ppt - app.state.playlist_scroll.0;
+        assert!(x >= 0.0 && x <= g.w, "the song's place stays in view: {x}");
+    }
+
+    /// Candilix: a press in the maximized arranger leaves the instrument windows and the rack over it, and the keys go
+    /// to the arranger.
+    #[test]
+    fn instrument_windows_stay_over_the_arranger() {
+        let Ok(mut c) = Canvas::new(1920, 1080, 1.0) else { return };
+        let mut app = App::new(None);
+        app.state.wins[Win::Playlist.slot().unwrap()].maxed = true;
+        app.state.z = vec![Win::Playlist, Win::ChannelRack, Win::Hosted(2)];
+        app.state.raise(Win::Playlist);
+        assert_eq!(app.state.z, [Win::Playlist, Win::ChannelRack, Win::Hosted(2)]);
+        assert_eq!(app.state.front(), Some(Win::Playlist));
+        app.state.raise(Win::ChannelRack);
+        assert_eq!((app.state.front(), app.state.z.last()), (Some(Win::ChannelRack), Some(&Win::ChannelRack)));
+        app.state.hide(Win::ChannelRack);
+        app.state.hide(Win::Hosted(2));
+        app.state.raise(Win::Playlist);
+        assert_eq!((app.state.front(), app.state.under), (Some(Win::Playlist), None));
+        frame(&mut app, &mut c, None);
+    }
+
+    /// Candilix: the picker gathers an instrument's numbered patterns under one heading, and the arranger shows the
+    /// tracks in use and a few more. Writes what it looks like to `CANDILIX_SHOT`.
+    #[test]
+    fn the_picker_groups_and_the_arranger_shows_the_tracks_in_use() {
+        use crate::playlist as pl;
+        use crate::views::playlist::{pick_items, pick_rows, PickRow};
+        assert_eq!(pl::pick_base("Club Kit 17"), Some("Club Kit"));
+        assert_eq!((pl::pick_base("Pattern 3"), pl::pick_base("Chorus"), pl::pick_base("909")), (None, None, None));
+        let Ok(mut c) = Canvas::new(1920, 1080, 1.0) else { return };
+        let mut app = App::new(None);
+        let mut p = test_project();
+        let one = p.patterns[0].clone();
+        p.patterns.clear();
+        for (i, name) in ["Club Kit 1", "Club Kit 9", "Club Kit 17", "Rolling Bass 9", "Rolling Bass 17", "Vocal"].into_iter().enumerate() {
+            p.patterns.push(os_model::Pattern { number: i as u16 + 1, name: Some(name.into()), ..one.clone() });
+        }
+        app.state.session.project = crate::locked::Locked::new(p);
+        app.state.z = vec![Win::Playlist];
+        app.state.playlist.all_tracks = false;
+        pl::pick_source(&mut app.state, os_model::ClipSource::Pattern(1));
+        pl::place(&mut app.state, 4, 0);
+        app.state.playlist.track = 0;
+        frame(&mut app, &mut c, None);
+        let items = pick_items(&app.state).len();
+        let rows = pick_rows(&app.state);
+        assert_eq!(rows.len(), items - 3, "{rows:?}");
+        assert!(matches!(&rows[0], PickRow::Group { name, count: 3, open: false, current: true, .. } if name == "Club Kit"));
+        assert_eq!(pl::shown_tracks(&app.state), 8);
+        let r = hit_rect(&app, &Action::PlPickGroup(1));
+        click(&mut app, &mut c, r);
+        assert_eq!(pick_rows(&app.state).len(), items);
+        let r = hit_rect(&app, &Action::PlAddTrack);
+        click(&mut app, &mut c, r);
+        assert_eq!(pl::shown_tracks(&app.state), 9);
+        pl::place(&mut app.state, 8, 0);
+        assert_eq!(pl::shown_tracks(&app.state), 13, "using the last one shows more");
+        // Far under the last track the mouse is on the last one.
+        let g = pl::PGeom::new(&app.state, app.pl_grid.unwrap());
+        assert_eq!(g.track_at(5000.0), 12);
+        frame(&mut app, &mut c, None);
     }
 
     /// A right click on the tempo display opens its menu (spec: ui/tempo-menu.md §1), and its rows act.
@@ -12118,7 +12338,7 @@ mod tests {
             frame(&mut app, &mut a, None);
             app.mouse_move(x, y);
             app.mouse_down();
-            app.mouse_move(x, y - 3.0);
+            app.mouse_move(x, y - 3.0 * TEMPO_DRAG_PX);
             app.mouse_up();
             let want = 130.0 + 3.0 * step;
             assert!((app.state.tempo() - want).abs() < 1e-9, "from x {x}: {} vs {want}", app.state.tempo());

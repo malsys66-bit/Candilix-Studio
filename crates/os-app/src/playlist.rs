@@ -240,7 +240,7 @@ impl PlTool {
             PlTool::Slip => "Slip (S) - drag moves a clip's content inside it",
             PlTool::Slice => "Slice (C) - drag a line to cut clips",
             PlTool::Select => "Select (E) - drag a box to select (Ctrl adds, Shift toggles), right-click clears",
-            PlTool::Zoom => "Zoom (Z) - drag a box to zoom, right-click toggles",
+            PlTool::Zoom => "Magnifier (Z) - click zooms in, right-click zooms out, so does the wheel; drag a box to zoom to it",
             PlTool::Playback => "Playback (Y) - hold to play from the mouse",
         }
     }
@@ -801,6 +801,12 @@ pub struct PlaylistState {
     pub picker: PickKind,
     /// Picker list scroll, pixels.
     pub pick_scroll: f32,
+    /// The instruments whose patterns the picker shows (Candilix: each is one closed heading until it is clicked).
+    pub pick_open: std::collections::BTreeSet<String>,
+    /// Empty tracks the "+" over the track names added.
+    pub spare_tracks: u16,
+    /// Show all 500 tracks (the tests), not only the ones in use and a few empty ones.
+    pub all_tracks: bool,
     /// Picker item pitch of each list (patterns, audio clips, automation clips), pixels: a right-drag on the picker's
     /// scroll bar resizes the shown list's (`set_pick_row`).
     pub pick_rows: [f32; 3],
@@ -925,6 +931,9 @@ impl Default for PlaylistState {
             source: None,
             picker: PickKind::Pattern,
             pick_scroll: 0.0,
+            pick_open: Default::default(),
+            spare_tracks: 0,
+            all_tracks: cfg!(any(test, feature = "test-util")),
             pick_rows: [PICK_ROW; 3],
             sel: Vec::new(),
             track: 0,
@@ -980,10 +989,56 @@ impl PlaylistState {
 /// Height of a member row of a collapsed group: a thin strip showing its clips as bars (§6a).
 pub const STRIP_H: f32 = 6.0;
 
+/// The fewest tracks the arranger shows, and how many empty ones it keeps under the last one in use.
+const TRACKS_MIN: u16 = 8;
+const TRACKS_SPARE: u16 = 3;
+
+/// How many tracks the arranger shows (Candilix): the ones in use and a few empty ones, not all 500. A track is in use
+/// with a clip on it, or named, coloured, grouped, locked or linked. Using the last one shows more.
+pub fn shown_tracks(s: &State) -> u16 {
+    if s.playlist.all_tracks {
+        return TRACKS;
+    }
+    let Some(a) = s.session.project.arrangement() else { return TRACKS_MIN };
+    let clip = a.clips.iter().map(|c| c.track + 1).max().unwrap_or(0);
+    let set = a.tracks.iter().take(usize::from(TRACKS)).rposition(|t| t.name.is_some() || t.color.is_some() || t.grouped || !t.enabled || t.clip_lock.is_some() || t.link != Default::default());
+    let used = clip.max(set.map_or(0, |i| i as u16 + 1)).max(s.playlist.track);
+    (used + TRACKS_SPARE).max(TRACKS_MIN).saturating_add(s.playlist.spare_tracks).min(TRACKS)
+}
+
+/// The instrument a pattern's name starts with, when a number ends it: "Club Kit" for "Club Kit 17". `None` for a
+/// name without a number, and for "Pattern 3".
+pub fn pick_base(name: &str) -> Option<&str> {
+    let base = name.trim_end_matches(|c: char| c.is_ascii_digit());
+    let cut = base.trim_end_matches([' ', '#', '-', '_', '.']);
+    (base.len() < name.len() && !cut.is_empty() && !cut.eq_ignore_ascii_case("pattern")).then_some(cut)
+}
+
+/// The rack row of the instrument that plays pattern `n`: the one with the most notes in it.
+pub fn pattern_row(s: &State, n: u16) -> Option<usize> {
+    let mut by: std::collections::BTreeMap<u16, usize> = Default::default();
+    for x in &s.session.project.pattern(n)?.notes {
+        *by.entry(x.channel).or_default() += 1;
+    }
+    let ch = by.into_iter().max_by_key(|&(ch, k)| (k, std::cmp::Reverse(ch)))?.0;
+    s.session.project.channels.iter().position(|c| c.index == ch)
+}
+
+/// Opens or closes the heading over pattern `n` in the picker.
+pub fn toggle_pick_group(s: &mut State, n: u16) {
+    let name = source_name(&s.session, ClipSource::Pattern(n));
+    let Some(base) = pick_base(&name) else { return };
+    if !s.playlist.pick_open.remove(base) {
+        s.playlist.pick_open.insert(base.to_string());
+    }
+}
+
 /// Vertical layout of the tracks (§6a): every track's top in content pixels. Rows are `row_h` tall (`ROW_H` unless
 /// zoomed); members of a collapsed group are `STRIP_H` strips.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Rows {
+    /// How many tracks are shown; the ones after have no height (`shown_tracks`).
+    pub shown: u16,
     top: Vec<f32>,
     pub row_h: f32,
 }
@@ -994,9 +1049,13 @@ impl Rows {
         // On the drawing grid, so tops and heights add up exactly (`PGeom::xs64`).
         let row_h = snap(f64::from(s.playlist.row_h.clamp(ROW_MIN, ROW_MAX)));
         let mut top = Vec::with_capacity(usize::from(TRACKS) + 1);
+        let shown = shown_tracks(s);
         let (mut y, mut collapsed) = (0.0, false);
         for t in 0..usize::from(TRACKS) {
             top.push(y);
+            if t >= usize::from(shown) {
+                continue;
+            }
             let tr = tracks.get(t);
             let grouped = t > 0 && tr.is_some_and(|x| x.grouped);
             if !grouped {
@@ -1005,7 +1064,7 @@ impl Rows {
             y += if grouped && collapsed { STRIP_H } else { row_h };
         }
         top.push(y);
-        Rows { top, row_h }
+        Rows { shown, top, row_h }
     }
 
     /// A clip's height: its row less the 3 px gap.
@@ -1029,7 +1088,7 @@ impl Rows {
 
     /// The track at content height `y`.
     pub fn at(&self, y: f32) -> u16 {
-        self.top.partition_point(|&v| v <= y).saturating_sub(1).min(usize::from(TRACKS) - 1) as u16
+        self.top.partition_point(|&v| v <= y).saturating_sub(1).min(usize::from(self.shown.max(1)) - 1) as u16
     }
 
     pub fn total(&self) -> f32 {
@@ -1404,7 +1463,7 @@ pub fn set_row_h(s: &mut State, grid: Rect, y: f32, row: f32) {
 /// the middle of the list's `view` (its height) in place.
 pub fn set_pick_row(s: &mut State, view: f32, row: f32) {
     // The list's content: 3 px down, the items, 1 px under them (`views::playlist::picker`).
-    let n = crate::views::playlist::pick_items(s).len() as f32;
+    let n = crate::views::playlist::pick_rows(s).len() as f32;
     let max = |pitch: f32| (n * pitch + 4.0 - view).max(0.0);
     let old = s.playlist.pick_row();
     let scroll = s.playlist.pick_scroll.min(max(old));
@@ -2850,7 +2909,7 @@ pub fn press_grid(app: &mut App, grid: Rect, right: bool) {
             }
             PlTool::Select => return,
             PlTool::Zoom => {
-                zoom_toggle(app);
+                zoom_out(app, grid, x);
                 return;
             }
             // The Slice tool's right button on empty grid still draws a slice line.
@@ -3471,7 +3530,20 @@ fn zoom_to(app: &mut App, grid: Rect, x0: f32, y0: f32) {
     }
 }
 
-/// Zoom tool right-click: the default zoom <-> the last zoom.
+/// Zoom tool right-click (Candilix): zooms out 2x around the mouse at `x`, as the left button's click zooms in.
+fn zoom_out(app: &mut App, grid: Rect, x: f32) {
+    let s = &mut app.state;
+    let g = PGeom::new(s, grid);
+    s.playlist.zoom_back = Some((s.playlist_bar_w, s.playlist_scroll.0, s.playlist_scroll.1));
+    let bar = (g.ppq * 4) as f32;
+    let t = g.tick_at(x);
+    s.playlist_bar_w = (s.playlist_bar_w / 2.0).max(4.0);
+    s.playlist_scroll.0 = (t / bar * s.playlist_bar_w - (x - grid.x)).max(0.0);
+    app.invalidate();
+}
+
+/// The default zoom <-> the last zoom.
+#[allow(dead_code)]
 fn zoom_toggle(app: &mut App) {
     let s = &mut app.state;
     let normal = crate::views::playlist::BAR_W;

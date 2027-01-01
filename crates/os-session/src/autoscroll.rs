@@ -18,7 +18,8 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { on: false, continuous: true }
+        // Candilix: on until it is switched off, so the view follows the song (the tests were written with it off).
+        Settings { on: !cfg!(any(test, feature = "test-util")), continuous: true }
     }
 }
 

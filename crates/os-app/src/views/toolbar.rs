@@ -437,7 +437,9 @@ fn transport(ui: &mut Ui, c: &Ctx) {
     }
     // Tempo.
     let tb = a.span(517.0, 570.0, 6.0, 34.0);
-    ui.hit(tb, Action::Tempo, "Tempo (drag up/down: the whole number, or the decimal place the drag starts on)");
+    ui.hit(tb, Action::Tempo, "Tempo (drag up/down: the whole number, or the decimal place the drag starts on - click: type it)");
+    let up = ui.hit(Rect::span(tb.right() - 13.0, tb.right(), tb.y, tb.cy()), Action::TempoStep(1), "Tempo up 1 BPM");
+    let down = ui.hit(Rect::span(tb.right() - 13.0, tb.right(), tb.cy(), tb.bottom()), Action::TempoStep(-1), "Tempo down 1 BPM");
     if lemon {
         os_ui::kit::lemon::well(ui.c, t, tb, t.time_panel);
     } else {
@@ -462,8 +464,8 @@ fn transport(ui: &mut Ui, c: &Ctx) {
     ui.c.text(Font::condensed(13, 5), x0 + ww, a.y(16.0), t.glyph_dim.shade(0.3), &frac);
     ui.c.pop_clip();
     let (r, y) = (tb.right(), |v: f32| a.y(v));
-    ui.c.fill_polygon(&[(r - 9.0, y(17.0)), (r - 6.0, y(13.0)), (r - 3.0, y(17.0))], t.glyph_dim);
-    ui.c.fill_polygon(&[(r - 9.0, y(22.0)), (r - 6.0, y(26.0)), (r - 3.0, y(22.0))], t.glyph_dim);
+    ui.c.fill_polygon(&[(r - 9.0, y(17.0)), (r - 6.0, y(13.0)), (r - 3.0, y(17.0))], if up { t.glyph } else { t.glyph_dim });
+    ui.c.fill_polygon(&[(r - 9.0, y(22.0)), (r - 6.0, y(26.0)), (r - 3.0, y(22.0))], if down { t.glyph } else { t.glyph_dim });
 }
 
 /// Recording options. The metronome works (spec: ui/metronome.md); the others wait for recording.

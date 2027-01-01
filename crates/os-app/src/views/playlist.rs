@@ -13,7 +13,7 @@ use os_ui::{Color, Font, Rect};
 use super::{resize_zones, rgb, window_body, FrameInfo};
 use crate::app::{Action, Seg, State, Ui, Win};
 use crate::icons::{self, Icon};
-use crate::playlist::{self as pl, Mark, Overlay, PGeom, PickKind, PlTool, MARKER_H, TITLE_H, TRACKS};
+use crate::playlist::{self as pl, Mark, Overlay, PGeom, PickKind, PlTool, MARKER_H, TITLE_H};
 
 /// Default pixels per bar (the zoom is `State::playlist_bar_w`).
 pub const BAR_W: f32 = 60.0;
@@ -143,7 +143,9 @@ pub fn paint(ui: &mut Ui, s: &State, r: Rect, f: &FrameInfo) {
     } else {
         ui.c.fill_rect_gradient(strip, t.track_header.shade(0.05), t.track_header.shade(-0.03), 0.0);
     }
-    icons::draw(ui.c, Icon::Plus, Rect::new(strip.x + 6.0, client.y + 20.0, 16.0, 16.0), t.glyph);
+    let plus = Rect::new(strip.x + 6.0, client.y + 20.0, 16.0, 16.0);
+    ui.hit(plus.outset(3.0), Action::PlAddTrack, "Add an empty track");
+    icons::draw(ui.c, Icon::Plus, plus, t.glyph);
     for (i, (icon, label)) in [(Icon::Wave, "NOTE"), (Icon::Slide, "CHAN"), (Icon::PianoRoll, "PAT")].into_iter().enumerate() {
         let cx = strip.x + 45.0 + 26.0 * i as f32;
         icons::draw(ui.c, icon, Rect::new(cx - 8.0, client.y + 3.0, 16.0, 16.0), if i == 2 { t.glyph } else { t.text_faint });
@@ -197,7 +199,7 @@ pub fn paint(ui: &mut Ui, s: &State, r: Rect, f: &FrameInfo) {
     ui.hit(grid, Action::PlaylistArea, "Arranger");
     let mut visible = Vec::new();
     let mut row = g.track_at(grid.y);
-    while row < TRACKS && g.y_of(row) < grid.bottom() {
+    while row < g.rows.shown && g.y_of(row) < grid.bottom() {
         visible.push(row);
         row += 1;
     }
@@ -399,7 +401,7 @@ fn picker(ui: &mut Ui, s: &State, p: Rect) {
         let on = s.playlist.picker == kind;
         icons::draw(ui.c, icon, Rect::new(cx - 10.0, p.y + 15.0, 20.0, 20.0), if on { t.glyph } else if hov { t.text } else { t.text_faint });
     }
-    let items: Vec<ClipSource> = pick_items(s);
+    let items = pick_rows(s);
     let cur = pl::source(s);
     // spec: ui/playlist.md §1a (picker panel, measured from FL): framed list + 15 px scroll bar, 19 px footer with "+".
     let bottom = p.bottom() - FOOT_H;
@@ -417,7 +419,7 @@ fn picker(ui: &mut Ui, s: &State, p: Rect) {
     let scroll = s.playlist.pick_scroll.min((total - list.h).max(0.0)).max(0.0);
     ui.c.push_clip(list);
     let mut y = list.y + 3.0 - scroll;
-    for src in items {
+    for item in items {
         if y > list.bottom() {
             break;
         }
@@ -426,6 +428,15 @@ fn picker(ui: &mut Ui, s: &State, p: Rect) {
             continue;
         }
         let row = Rect::new(list.x + 2.0, y, list.w - 4.0, pitch - 1.0);
+        let (src, inside) = match item {
+            PickRow::Source(src, inside) => (src, inside),
+            PickRow::Group { name, first, count, open, current } => {
+                pick_group(ui, s, list, row, (&name, first, count), open, current);
+                y += pitch;
+                continue;
+            }
+        };
+        let row = if inside { Rect::span(row.x + 10.0, row.right(), row.y, row.bottom()) } else { row };
         // A taller item: the name in a title strip, its contents previewed under it (FL's resized picker).
         let tall = pitch > PICK_ROW;
         let title = if tall { Rect::new(row.x, row.y, row.w, PICK_TITLE) } else { row };
@@ -499,6 +510,35 @@ fn picker(ui: &mut Ui, s: &State, p: Rect) {
     ui.c.fill_rect(Rect::new(cx - 0.5, cy - 3.5, 2.0, 8.0), pc);
 }
 
+/// An instrument's heading in the picker: an arrow, its name and how many patterns it has.
+fn pick_group(ui: &mut Ui, s: &State, list: Rect, row: Rect, (name, first, count): (&str, u16, usize), open: bool, current: bool) {
+    let hov = ui.hit_in(list, row, Action::PlPickGroup(first), if open { "Click to close this instrument's patterns" } else { "Click to show this instrument's patterns" });
+    let face = pl::source_color(&s.session, ClipSource::Pattern(first)).map(rgb).map_or(ui.t.s(0x464e53), |c| offset(c, -17)).shade(if hov { 0.05 } else { 0.0 });
+    ui.c.fill_rrect(row, if super::lemon(ui) { lk::r_btn(ui.t) } else { 0.0 }, face);
+    let ic = Color::rgb(TITLE_TEXT);
+    let (cx, cy) = (row.x + 10.0, if row.h > PICK_TITLE { row.y + PICK_TITLE / 2.0 } else { row.cy() });
+    if open {
+        ui.c.fill_polygon(&[(cx - 4.0, cy - 2.0), (cx + 4.0, cy - 2.0), (cx, cy + 3.0)], ic);
+    } else {
+        ui.c.fill_polygon(&[(cx - 2.0, cy - 4.0), (cx + 3.0, cy), (cx - 2.0, cy + 4.0)], ic);
+    }
+    let nf = Font::new(14);
+    let ty = cy - ui.c.cap_mid(nf);
+    let n = count.to_string();
+    let w = ui.c.text_width(nf, &n);
+    let plug = Rect::new(row.right() - 20.0, row.y, 20.0, row.h.min(PICK_TITLE.max(PICK_ROW)));
+    ui.c.text_clip(nf, row.x + 20.0, ty, (plug.x - w - 6.0 - row.x - 20.0).max(0.0), ic, name);
+    ui.c.text(nf, plug.x - w - 2.0, ty, ic.with_alpha(150), &n);
+    let on = ui.hit_in(list, plug, Action::PlPickInstrument(first), "Open this instrument to change its sound");
+    let at = Rect::new(plug.cx() - 7.0, cy - 7.0, 14.0, 14.0);
+    icons::draw(ui.c, Icon::Plug, at, if on { ui.t.accent } else { ic });
+    if current {
+        let ax = list.x - 1.0;
+        let mark = if super::lemon(ui) { ui.t.accent } else { Color::rgb(0xe64363) };
+        ui.c.fill_polygon(&[(ax, row.cy() - 5.0), (ax + 6.0, row.cy()), (ax, row.cy() + 5.0)], mark);
+    }
+}
+
 /// The picker's scroll bar in the Classic design (§1a, measured from FL): bordered dithered track, raised thumb with
 /// a dark grip.
 fn classic_pick_bar(ui: &mut Ui, tr: Rect, scroll: f32, view: f32, total: f32) {
@@ -528,6 +568,47 @@ fn classic_pick_bar(ui: &mut Ui, tr: Rect, scroll: f32, view: f32, total: f32) {
 const FOOT_H: f32 = 19.0;
 
 /// Sources listed in the picker: used patterns only (scrolling the selector must not add rows).
+/// A row of the picker: a clip source, or the heading over an instrument's patterns (Candilix): its name, its first
+/// pattern, how many there are, whether they show, and whether the current source is one of them.
+#[derive(Debug, Clone, PartialEq)]
+pub enum PickRow {
+    Source(ClipSource, bool),
+    Group { name: String, first: u16, count: usize, open: bool, current: bool },
+}
+
+/// The picker's rows: `pick_items`, with the patterns whose names differ only in the number at the end ("Club Kit 1",
+/// "Club Kit 9", ...) under one heading, closed until it is clicked.
+pub fn pick_rows(s: &State) -> Vec<PickRow> {
+    let items = pick_items(s);
+    if s.playlist.picker != PickKind::Pattern {
+        return items.into_iter().map(|i| PickRow::Source(i, false)).collect();
+    }
+    let names: Vec<String> = items.iter().map(|&i| pl::source_name(&s.session, i).to_string()).collect();
+    let mut groups: std::collections::BTreeMap<&str, Vec<usize>> = Default::default();
+    for (i, n) in names.iter().enumerate() {
+        if let Some(b) = pl::pick_base(n) {
+            groups.entry(b).or_default().push(i);
+        }
+    }
+    let cur = pl::source(s);
+    let mut rows = Vec::with_capacity(items.len());
+    for (i, n) in names.iter().enumerate() {
+        match pl::pick_base(n).and_then(|b| groups.get(b).map(|g| (b, g))).filter(|(_, g)| g.len() > 1) {
+            None => rows.push(PickRow::Source(items[i], false)),
+            Some((b, g)) if g[0] == i => {
+                let ClipSource::Pattern(first) = items[i] else { continue };
+                let open = s.playlist.pick_open.contains(b);
+                rows.push(PickRow::Group { name: b.to_string(), first, count: g.len(), open, current: g.iter().any(|&k| items[k] == cur) });
+                if open {
+                    rows.extend(g.iter().map(|&k| PickRow::Source(items[k], true)));
+                }
+            }
+            Some(_) => {}
+        }
+    }
+    rows
+}
+
 pub fn pick_items(s: &State) -> Vec<ClipSource> {
     match s.playlist.picker {
         PickKind::Pattern => {

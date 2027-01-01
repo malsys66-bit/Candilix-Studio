@@ -319,6 +319,19 @@ pub trait Plugin: Instrument + HostedEffect + Send {
         let _ = (id, value);
         false
     }
+    /// The names of the plugin's own presets, where it publishes them (a VST3 plug-in's program-change parameter).
+    fn programs(&self) -> Vec<String> {
+        Vec::new()
+    }
+    /// The one of [`Plugin::programs`] in use.
+    fn program(&self) -> Option<usize> {
+        None
+    }
+    /// Puts the plugin on its own preset `i` (UI thread). False when it has none of that number.
+    fn set_program(&mut self, i: usize) -> bool {
+        let _ = i;
+        false
+    }
     /// Parameter changes the plugin made by itself since the last call (its editor), oldest first.
     fn take_param_events(&mut self) -> Vec<ParamEvent> {
         Vec::new()
